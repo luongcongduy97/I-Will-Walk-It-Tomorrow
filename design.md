@@ -36,7 +36,7 @@ Không ai gặp nguy hiểm. Nhà không có đèn thì gia đình ngủ lại q
 4. Đi đủ các dấu chân theo thứ tự, trước quả cầu: cầu vỡ thành tia sáng, nhà giữ được đèn.
 5. Dấu nào cầu lăn qua trước thì dính vào cầu. Cầu tới cuối đường mà còn dấu chưa trả thì đâm vào nhà, đèn tắt, số bước còn lại sang đêm sau thành quả cầu to hơn.
 
-**Một quyết định, hai mặt.** Khi đang kéo, một quả cầu trong mờ lớn dần ngay dưới chân nhân vật, và nhãn cạnh con trỏ ghi `Lit now · you owe 17 steps · big snowball`.
+**Một quyết định, hai mặt.** Khi đang kéo, một quả cầu trong mờ lớn dần ngay dưới chân nhân vật, và nhãn cạnh con trỏ ghi ba dòng: `Fish house: lit right now`, `You owe 29 steps tomorrow`, `big snowball`.
 
 ### 2.2 Làng
 
@@ -65,7 +65,7 @@ Không ai gặp nguy hiểm. Nhà không có đèn thì gia đình ngủ lại q
 
 ### 2.5 Chiều sâu
 
-- Nhà của đêm mai hiện lấp ló: có vòng chấm trước cửa và một ngọn nến trong cửa sổ. Vẽ đường nợ đi ngang đó thì đêm mai vừa trả vừa thắp được. Khi đường đi qua, nhãn ghi thêm `passes 1 of tomorrow's houses`.
+- Nhà của đêm mai hiện lấp ló: có vòng chấm trước cửa và một ngọn nến trong cửa sổ. Vẽ đường nợ đi ngang đó thì đêm mai vừa trả vừa thắp được. Khi đường đi qua, nhãn ghi thêm `Passes 1 of tomorrow's houses`.
 - Hai đường nợ trùng nhau thì đi một lần trả được cả hai.
 - Đứng gần nhà rồi mới vay thì nợ ít hơn, nhưng đi lại gần thì tốn giờ.
 - **Gia đình về muộn:** mỗi đêm có một đến ba gia đình chỉ lên đường giữa chừng, và luôn là nhà xa người chơi nhất. Nhà cuối cùng xuất hiện khi chỉ còn khoảng 12 đến 15 giây, nên lời mời "vay ngay đi" xuất hiện đúng lúc căng nhất.
@@ -152,7 +152,7 @@ File tham khảo là một game bể cá 3D của cùng tác giả, cũng làm b
 |---|---|---|
 | Render | three.js r188 qua import map từ jsDelivr, `WebGPURenderer`, một trang HTML | Như vậy, nhưng tự chuyển sang WebGL2 khi trình duyệt không có WebGPU |
 | Shader | TSL và WGSL, công thức mặt nước dùng chung cho CPU và GPU, texture chi tiết sinh bằng code, lấp lánh theo ô, vết ướt có bộ nhớ | Chỉ TSL. Bờ suối dùng chung công thức cho va chạm và shader. Gợn tuyết và hạt lấp lánh sinh bằng code. Rãnh tuyết là một texture có bộ nhớ |
-| Ánh sáng | Hemisphere, Directional có shadow map, bộ màu theo thời điểm nội suy mượt | Trăng đổ bóng, 4 bộ màu cho ba đêm và sáng Giáng sinh, ánh đèn ấm tính trong shader |
+| Ánh sáng | Hemisphere, Directional có shadow map, bộ màu theo thời điểm nội suy mượt | Trăng đổ bóng, mỗi đêm và sáng Giáng sinh một bộ màu, ánh đèn ấm tính trong shader |
 | Âm thanh | Web Audio thuần, nhiễu nâu qua lọc, node tự huỷ, compressor ở đầu ra, chỉ mở sau thao tác người dùng | Dựng mới: gió, bước chân, chuông, cầu tuyết, bộ xếp nhịp cho bài hát của làng |
 | Điều khiển | Pointer Events có pointer capture, phân biệt chạm và kéo, camera nội suy theo hàm mũ | Đi, kéo đường, bàn phím vẽ được đường |
 | Lưu trạng thái | `localStorage` có phiên bản, làm sạch trước khi đọc, cài đặt để khoá riêng | Lưu ở đầu mỗi đêm |
