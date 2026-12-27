@@ -26,7 +26,7 @@ Làng rộng, đêm ngắn. Nhà nào không kịp tới thì nhờ "bạn của
 
 Không ai gặp nguy hiểm. Nhà không có đèn thì gia đình ngủ lại quán trọ đầu làng, cửa sổ tối.
 
-Bản đào sâu của cốt truyện này, theo từng cảnh, nằm ở mục 8. Bậc 1 và 2 của kịch bản đó đã có trong game, bậc 3 thì chưa.
+Bản đào sâu của cốt truyện này, theo từng cảnh, nằm ở mục 8, và đã có đủ trong game.
 
 ## 2. Gameplay
 
@@ -249,7 +249,7 @@ The author gave Claude Code one of their earlier games, a relaxing 3D aquarium a
 
 ## 8. Kịch bản cốt truyện bản sâu
 
-> **Trạng thái:** bậc 1 và 2 trong bảng 8.8 đã có trong `index.html`, bậc 3 chưa làm. Luật chơi, bản đồ và nhịp ba đêm giữ nguyên. Cốt truyện mục 1 giữ nguyên và được thêm lớp, chỉ vài dòng chữ ở 8.6 bị thay. Mục này nói hết cái kết.
+> **Trạng thái:** cả ba bậc trong bảng 8.8 đã có trong `index.html`. Luật chơi, bản đồ và nhịp ba đêm giữ nguyên. Cốt truyện mục 1 giữ nguyên và được thêm lớp, chỉ vài dòng chữ ở 8.6 bị thay. Mục này nói hết cái kết.
 >
 > "Nhà mình" ở đây luôn là nhà của người thắp đèn. Chữ trong game là tiếng Anh nên lời thoại để nguyên tiếng Anh.
 
@@ -307,7 +307,7 @@ Câu hỏi xuyên suốt là *ai thắp đèn cho người thắp đèn?* Câu n
 
 - **Người chơi:** được điều khiển, thấy vòng sáng ở nhà Star và nhà Bell, và lập tức rời cửa nhà mình. Không ai ép. Cái kết sẽ nhắc lại đúng giây này.
 - **Nhà đầu tiên sáng:** gia đình chạy về, bóng người hiện trong cửa sổ, khói bay lên. Chữ: `One lantern, one family home.` Luật đã được nói ra. Từ đây nhà mình là một câu đố nằm ngay trước mắt.
-- **Nhà Bell sáng:** bốn người chạy về. Đứa nhỏ nhất vào sau cùng. Nó dừng ở bậc cửa, quay đầu nhìn sang nhà mình một giây, rồi mới vào.
+- **Nhà Bell sáng:** bốn người chạy về, đứa nhỏ nhất mặc áo vàng, cầm đèn. Ba người vào nhà. Đứa nhỏ chạy vòng ra góc nhà, nhón chân nhìn sang nhà mình hơn một giây, rồi mới chạy về. Lúc nó dừng có tiếng chuông rất khẽ: chiếc chuông trên khăn sau này.
 - **Nhà Fish:** vay lần đầu. Có nét đứt, có quả cầu mờ lớn dần dưới chân, có bóng mờ đi ra. Bóng này không có khăn, không có viền hồng. Ai để ý sẽ thấy: bóng ở mở đầu tới mà không có nét vẽ nào.
 - **Nửa đêm:** chuông điểm. Bốn nhà có khói. Nhà mình thì không.
 
@@ -364,7 +364,9 @@ Câu hỏi xuyên suốt là *ai thắp đèn cho người thắp đèn?* Câu n
 
 #### Cảnh 8. Kết
 
-- **Hình:** góc máy kết như hiện tại. Từ mỗi nhà đang sáng, một gia đình cầm đèn đi về phía nhà mình. Đứa nhỏ nhà Bell chạy trước, và tới nơi đầu tiên.
+- **Hình:** góc máy kết như trước. Đứa nhỏ nhà Bell chạy tới đầu tiên, gõ cửa, và cửa nhà mình mở ra. Rồi từ mỗi nhà đang sáng, một gia đình cầm đèn đi về phía nhà mình, đứng thành hai đám, chừa một lối giữa để luôn thấy ô cửa sổ.
+- Họ đi thì cửa sổ nhà họ trống. Ba đêm liền nhà mình là ô cửa sổ sáng duy nhất không có người. Sáng nay nó là ô duy nhất có người.
+- Chữ chờ khoảng 8 giây mới hiện, để người chơi kịp nhìn.
 - Trong ba đêm người thắp đèn đi tới nhà họ. Sáng nay họ đi tới nhà người thắp đèn.
 - **Chữ:** `I walked it.` Đây là câu trả lời cho tên game, *I'll Walk It Tomorrow*. Dưới đó: `Home for Christmas: 16 of 16.` Các thẻ và biểu tượng nhà trong ba đêm chỉ cộng được 15. Nhà thứ 16 là nhà mình.
 
@@ -374,7 +376,7 @@ Câu hỏi xuyên suốt là *ai thắp đèn cho người thắp đèn?* Câu n
 |---|---|---|---|
 | Đèn nhà mình sáng, không khói, không bóng người | Cảnh 1, rồi cả ba đêm | Người thắp đèn sống một mình | Cảnh 7: người cần về chính là mình |
 | Tuyết trên bậc cửa dày dần, quà không ai mở | Cảnh 3, 4 | Đồ trang trí | Cảnh 7: ba đêm không bước vào nhà |
-| Đứa nhỏ nhìn sang, dấu chân dưới cửa sổ | Cảnh 2, 3 | Trẻ con chạy chơi | Cảnh 8: có người biết từ đầu |
+| Đứa nhỏ áo vàng nhìn sang, dấu chân dưới cửa sổ | Cảnh 2, 3 | Trẻ con chạy chơi | Cảnh 8: có người biết từ đầu |
 | Khăn dài có chuông | Cảnh 1, bóng vay đêm 23 | Bóng mờ là một người khác | Cảnh 4 |
 | Viền hồng ở mép phải | Cảnh 1, bóng vay đêm 24 | Hiệu ứng cho đẹp | Cảnh 5, 6: ánh sáng của sáng 25 |
 | Khựng lại ở bước 8 | Cảnh 1 | Hoạt cảnh bị giật | Cảnh 6: vì cả làng vừa tắt |
@@ -417,7 +419,7 @@ Trang itch.io không đăng ảnh hay lời nào của cảnh 6 tới 8.
 
 ### 8.8 Thứ tự làm
 
-Bậc 1 và 2 đã xong. Bậc 3 bỏ được. Hai chi tiết ở 8.4 chưa có trong game: đứa nhỏ nhà Bell dừng ở bậc cửa nhìn sang (cảnh 2), và cả làng cầm đèn kéo tới (cảnh 8).
+Cả ba bậc đã xong. Bảng này giữ lại để tìm nhanh chỗ trong mã.
 
 | Bậc | Việc | Chỗ trong mã | Cỡ |
 |---|---|---|---|
@@ -437,8 +439,8 @@ Bậc 1 và 2 đã xong. Bậc 3 bỏ được. Hai chi tiết ở 8.4 chưa có
 | 2 | Viền hồng ở mép phải màn hình cho bóng ở mở đầu và bóng vay đêm 24 | `ghostMat()` | xong |
 | 2 | Khựng ở bước 8, nhấc đèn, dấu số 9 hiện chậm | `ghosts()`, `pose()` | xong |
 | 2 | Cầu cuối to hơn: khối lượng 6 thành 18 và dừng ở dấu số 6 | `S.startFinale`, `balls()` | xong |
-| 3 | Đứa nhỏ dừng lại nhìn sang nhà mình | phần gia đình trong `people()` | vừa |
-| 3 | Cả làng cầm đèn kéo tới | phần gia đình trong `people()` | vừa |
+| 3 | Đứa nhỏ dừng lại nhìn sang nhà mình | phần gia đình trong `people()` | xong |
+| 3 | Cả làng cầm đèn kéo tới | phần gia đình trong `people()` | xong |
 
 Ba con số cần giữ:
 

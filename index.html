@@ -520,6 +520,8 @@ const SND = (() => {
       case 'step': box(stepMidi(e.note), t, 1.35, e.x, .35); tone(mtof(stepMidi(e.note) - 12), t, .06, .5, music, 'triangle'); break;   // repaid: the same phrase, near and warm
       case 'arrive': case 'lit': { const n = TUNE.filter(q => q.h === e.h.id), x = e.h.def.x; n.forEach((q, i) => box(q.m, t + i * .13, 1.2, x)); box(n[1].m + 12, t + .27, .7, x); burst(t, 500, 1500, .8, .07, .25, pan(x, fx)); break; }
       case 'late': jingle(t, 2.2, fx); jingle(t + .14, 1.6, fx); jingle(t + .28, 2, fx); break;
+      case 'kid': ting(t, 1.6, pan(e.x, fx)); ting(t + .5, 1.1, pan(e.x, fx)); break;                                                            // a small bell on a yellow scarf, two nights before it is yours
+      case 'guest': for (let i = 0; i < 3; i++) { thump(t + i * .17, 210, 120, .16, .1, fx); burst(t + i * .17, 1400, 900, 2, .05, .05, fx); } jingle(t + .8, 2, fx); jingle(t + .95, 1.5, fx); break;
       case 'scarf': jingle(t, 2, fx); ting(t + .1, 2, fx); ting(t + .24, 1.6, fx); break;
       case 'enter': thump(t + .1, 150, 70, .12, .12, fx); break;
       case 'inside': box(74, t + .25, 1.7, HOUSES[0].x, 1); box(62, t + .25, .9, HOUSES[0].x, .8); break;                               // the first note of the village song
@@ -680,7 +682,7 @@ const VIEW = await (async () => {
     const on = uniform(0), pm = new THREE.MeshBasicNodeMaterial({ fog: false }), pane = new THREE.Mesh(new THREE.PlaneGeometry(.46 * s, .82 * s), pm); pm.colorNode = vec3(2.1, 1.2, .45).mul(on); pane.position.set(h.x - .56 * s, .53 * s, h.z + (z + .054) * s); scene.add(pane);
     const y = .04, q = [[h.x - .8 * s, h.z + 1.12], [h.x - .3 * s, h.z + 1.12], [8.95, -3.75], [6.7, -2.75]], lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(q.flatMap(([X, Z]) => [X, y, Z]), 3)); lg.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); lg.setIndex([0, 2, 1, 0, 3, 2]);
     const lm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }), u = uv(); lm.colorNode = vec4(1.5, .86, .3, smoothstep(0, .16, u.x).mul(smoothstep(1, .84, u.x)).mul(smoothstep(1.02, .1, u.y)).mul(on).mul(.78)); const beam = new THREE.Mesh(lg, lm); beam.renderOrder = 1; scene.add(beam);
-    let a = 0; upd.push(dt => { a = damp(a, S.phase === 'home' && !S.inside ? 1 : 0, S.inside ? 5 : 1.6, dt); g.rotation.y = -1.15 * a; on.value = a; pane.visible = beam.visible = a > .01; });
+    let a = 0; upd.push(dt => { a = damp(a, S.phase === 'home' && !S.inside || V.guest ? 1 : 0, S.inside && !V.guest ? 5 : 1.6, dt); g.rotation.y = -1.15 * a; on.value = a; pane.visible = beam.visible = a > .01; });
   }
 
   function village() {
@@ -817,11 +819,44 @@ const VIEW = await (async () => {
     { const [x, , z] = HV[0].light, k = new Kit(), X = x + .24; k.ring(.1, .06, X, 1.28, z, YARN, Math.PI / 2); for (const sd of [-1, 1]) for (let i = 0; i < (sd < 0 ? 5 : 4); i++) k.box(.17, .19, .05, X + sd * (.07 + i * .012), 1.15 - i * .17, z + .09, i === 3 ? '#f7efe0' : YARN, 0, 0, sd * .06); k.ball(.065, X - .13, .33, z + .1, '#ffd77a', 1, 1, 1, 1, 2.4); const m = new THREE.Mesh(k.geo(), propMat()); m.castShadow = true; scene.add(m); upd.push(() => { m.visible = S.night === 3 && S.phase === 'night' && !S.scarf; }); V.peg = [X, 1.1, z]; }   // Christmas Eve: it is waiting on the post
     // families: tiny travellers who follow the light
     const k = new Kit(); k.cyl(.12, .27, .62, 0, .42, 0, '#ffffff', 9); k.smooth(.15, 0, .84, 0, '#ffffff'); k.cyl(.03, .17, .24, 0, 1.02, 0, '#ffffff', 9); const m = propMat(), ic = attribute('iC', 'vec3'); m.colorNode = ic.mul(positionGeometry.y.greaterThan(.72).select(positionGeometry.y.greaterThan(.94).select(vec3(1.2, .7, .5), vec3(1.5, 1.25, 1)), vec3(1, 1, 1))); m.emissiveNode = ic.mul(warmCol(varying(warmAt(positionWorld, normalWorld)))).add(ic.mul(.12));
-    const N = 64, g = k.geo(), cols = ['#a8432f', '#3f6a9a', '#c79a3e', '#4d7a56', '#8d4f7c', '#b8b2a4'], ca = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const c = C(cols[(i * 5 + (i >> 2)) % 6]); ca.set([c.r, c.g, c.b], i * 3); } g.setAttribute('iC', new THREE.InstancedBufferAttribute(ca, 3)); const IM = new THREE.InstancedMesh(g, m, N); IM.castShadow = true; IM.frustumCulled = false; scene.add(IM); const mt = M4(), q = new THREE.Quaternion(), up = V3(0, 1, 0), z0 = M4().makeScale(0, 0, 0); for (let i = 0; i < N; i++) IM.setMatrixAt(i, z0);
+    const N = 64, g = k.geo(), cols = ['#a8432f', '#3f6a9a', '#c79a3e', '#4d7a56', '#8d4f7c', '#b8b2a4'], ca = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const c = C(i === 11 ? '#e8a317' : cols[(i * 5 + (i >> 2)) % 6]); ca.set([c.r, c.g, c.b], i * 3); } g.setAttribute('iC', new THREE.InstancedBufferAttribute(ca, 3)); const IM = new THREE.InstancedMesh(g, m, N); IM.castShadow = true; IM.frustumCulled = false; scene.add(IM); const mt = M4(), q = new THREE.Quaternion(), up = V3(0, 1, 0), z0 = M4().makeScale(0, 0, 0); for (let i = 0; i < N; i++) IM.setMatrixAt(i, z0);
+    // lanterns the villagers carry: one per family, slot 2 is the child's
+    const KID = 11, lk = new Kit(); lk.cyl(.018, .018, .5, 0, .25, 0, '#6b4a30', 5); lk.box(.15, .2, .15, 0, .58, 0, '#ffc267', 0, 0, 0, 4.4); lk.box(.18, .035, .18, 0, .7, 0, '#2b1d18'); lk.box(.18, .035, .18, 0, .47, 0, '#2b1d18'); const IL = new THREE.InstancedMesh(lk.geo(), propMat(), 16), lm = M4(), lq = new THREE.Quaternion(); IL.frustumCulled = false; scene.add(IL);
+    const lamp = (i, k, x = 0, y = 0, z = 0, sc = 1) => { lm.compose(V3(x + .2 * sc, y + .3 * sc, z + .1), lq, V3(sc, sc, sc).multiplyScalar(k)); IL.setMatrixAt(i, k > .01 ? lm : z0); IL.instanceMatrix.needsUpdate = true; V.halo.array.set([x + .2 * sc, y + .88 * sc, z + .16, k * (.5 - .15 * U.day.value)], (20 + i) * 4); if (i === 2) LP[18].set(x + .2, .8, z + .3, .3 * k); }, stand = (id, x, y, z, k) => { mt.compose(V3(x, y, z), q.identity(), V3(k, k, k)); IM.setMatrixAt(id, mt); };
+    // December 22: everyone else is through the door. The child runs round the corner, looks up at the house next door with its light on and nobody in the window, and is called back in
+    const LOOK = [5.6, -.45], ROUND = [4.85, 1.15], STEP = [3.1, 1]; for (let i = 0; i < 16; i++) IL.setMatrixAt(i, z0);
+    function peek(F, p) {
+      const t = F.done, on = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u)], [x, z] = t < .8 ? on([p.x, p.z], LOOK, sstep(0, .8, t)) : t < 2.4 ? LOOK : t < 2.9 ? on(LOOK, ROUND, (t - 2.4) / .5) : t < 3.35 ? on(ROUND, STEP, (t - 2.9) / .45) : on(STEP, [3.1, .25], sstep(3.35, 3.65, t)), k = 1 - sstep(3.4, 3.65, t), still = t > .8 && t < 2.4;
+      const y = Math.abs(Math.sin(F.t * (still ? 5.2 : 11))) * (still ? .1 * U.calm.value : .07); stand(KID, x, y, z, .66 * k); lamp(2, k, x, y, z, .62); if (still && !F.saw) { F.saw = true; SND.on({ t: 'kid', x }); }
+    }
+    // Christmas morning: three nights you went to their doors, now they come to yours. The child is first; if the Bell house is dark it comes from the inn
+    const CR = { on: false, t: 0, list: [] };
+    V.gather = () => {
+      const D = { x: HOMEDOOR.x, z: -5.3 }, places = [], bell = S.isLit(S.houses[2]); CR.on = true; CR.t = 0; V.guest = false; CR.list.length = 0;
+      for (let j = 0; j < 9; j++) for (let i = 0; i < 17; i++) {            // two crowds with an aisle between them: from where you watch, nobody stands in front of the lit window
+        const x = 2.6 + i * .54 + (j % 2) * .27, z = -4.75 + j * .46, seen = x - (z + 5.7) * .2; if (seen > 5.25 && seen < 7.7) continue;
+        const f = clearOf(x, z); if (hyp(f.x - x, f.z - z) < .01 && hyp(x - 9.4, z + 4.4) > .55) places.push([x, z, hyp(x - D.x - .4, (z - D.z) * 1.15)]);
+      }
+      places.sort((a, b) => a[2] - b[2]);
+      CR.list.push({ id: KID, i: 2, x: bell ? STEP[0] : 18, z: bell ? STEP[1] : -3.3, tx: D.x + .1, tz: D.z + .72, v: bell ? 3.3 : 4.6, at: bell ? 1.2 : .5, k: .66, lamp: true });
+      HV.map((v, i) => ({ v, i, d: hyp(v.h.lx - D.x, v.h.lz - D.z) })).filter(o => o.i && S.isLit(S.houses[o.i])).sort((a, b) => a.d - b.d).forEach((o, n) => { for (let k = 0; k < 2 + o.i % 3; k++) { if (o.i * 4 + k === KID) continue; const q = places.shift(); if (q) CR.list.push({ id: o.i * 4 + k, i: o.i, x: o.v.h.x - .5, z: o.v.h.z + 1.5, tx: q[0], tz: q[1], v: 2.5, at: 2.1 + n * .13 + k * .42, k: [1.15, 1.05, .72, .6][k], lamp: !k && o.i !== 2 }); } });
+      for (const p of CR.list) { p.w = p.f = 0; p.there = false; }
+    };
+    upd.push(dt => {
+      if (!CR.on) return; CR.t += dt;
+      for (const p of CR.list) {
+        const t = CR.t - p.at; if (t < 0) continue; if (p.id !== KID) HV[p.i].home = false;                                                    // their windows empty while yours, for once, is the one with somebody in it
+        const k = sstep(0, .4, t), dx = p.tx - p.x, dz = p.tz - p.z, l = hyp(dx, dz); let y = 0;
+        if (l > .06 && !p.there) { const m = Math.min(l, p.v * dt), ox = p.x, oz = p.z, out = Math.abs(p.x) > 17, w = out ? null : steer(p.x, p.z, dx / l, dz / l, m, .05, false, true); p.x = out ? p.x + dx / l * m : w.x; p.z = out ? p.z + dz / l * m : w.z; p.w += hyp(p.x - ox, p.z - oz); y = Math.abs(Math.sin(p.w * 3.4)) * .06; if (p.w - p.f > .5) { p.f = p.w; TR.press(p.x, p.z, p.k < .8 ? .11 : .15, 50, 14); } if (t > 22) p.there = true; }
+        else { if (!p.there && p.id === KID) { V.guest = true; SND.on({ t: 'guest', x: p.x }); } p.there = true; y = Math.abs(Math.sin(tm * 2.6 + p.id * 1.7)) * .05 * U.calm.value; }
+        stand(p.id, p.x, y, p.z, p.k * k); if (p.lamp) lamp(p.i, k, p.x, y, p.z, p.id === KID ? .62 : .95);
+      }
+      IM.instanceMatrix.needsUpdate = true;
+    });
     V.sendHome = i => { const v = HV[i], h = v.h, left = h.x < 0; let x = left ? -18.6 : 18.6, z = clamp(h.lz + 1.2, -4, 10.6); if (h.k === 'fish') { x = -17.6; z = 11.2; } const n = 2 + (i % 3); v.fam = { x, z, tr: [], n, t: 0, done: 0 }; };
     upd.push(dt => { let any = false; HV.forEach((v, i) => { const F = v.fam; if (!F) return; any = true; F.t += dt; const h = v.h, dx = h.lx - .5 - F.x, dz = h.lz - .3 - F.z, d = hyp(dx, dz); if (d > .25 && !F.done) { const s = steer(F.x, F.z, dx / d, dz / d, Math.min(d, 4.6 * dt), .05, false, true); F.x = Math.abs(F.x) > 17 ? F.x + Math.sign(dx) * 4.6 * dt : s.x; F.z = s.z; F.tr.unshift({ x: F.x, z: F.z, a: Math.atan2(dx, dz) }); if (F.tr.length > 90) F.tr.length = 90; } else F.done += dt;
-      for (let k = 0; k < 4; k++) { const id = i * 4 + k, p = F.tr[Math.min(F.tr.length - 1, Math.round(k * .17 / Math.max(dt, .004)))]; if (k >= F.n || !p) { IM.setMatrixAt(id, z0); continue; } const go = clamp((F.done - k * .22) * 3, 0, 1), s = [1.15, 1.05, .72, .6][k] * (1 - go); q.setFromAxisAngle(up, p.a); mt.compose(V3(lerp(p.x, h.x - .5, go), Math.abs(Math.sin(F.t * 9 + k)) * .06, lerp(p.z, h.z + .8, go)), q, V3(s, s, s)); IM.setMatrixAt(id, mt); } if (F.done > 1.4) { v.fam = null; for (let k = 0; k < 4; k++) IM.setMatrixAt(i * 4 + k, z0); v.home = true; } }); if (any) IM.instanceMatrix.needsUpdate = true; });
-    V.famClear = () => { HV.forEach((v, i) => { v.fam = null; for (let k = 0; k < 4; k++) IM.setMatrixAt(i * 4 + k, z0); }); IM.instanceMatrix.needsUpdate = true; };
+      for (let k = 0; k < 4; k++) { const id = i * 4 + k, p = F.tr[Math.min(F.tr.length - 1, Math.round(k * .17 / Math.max(dt, .004)))]; if (id === KID && p && F.n > 3) { peek(F, p); continue; } if (k >= F.n || !p) { IM.setMatrixAt(id, z0); continue; } const go = clamp((F.done - k * .22) * 3, 0, 1), s = [1.15, 1.05, .72, .6][k] * (1 - go); q.setFromAxisAngle(up, p.a); mt.compose(V3(lerp(p.x, h.x - .5, go), Math.abs(Math.sin(F.t * 9 + k)) * .06, lerp(p.z, h.z + .8, go)), q, V3(s, s, s)); IM.setMatrixAt(id, mt); } if (F.done > 1.4) { v.home = true; if (i === 2 && F.done < 3.7) return; v.fam = null; for (let k = 0; k < 4; k++) IM.setMatrixAt(i * 4 + k, z0); if (i === 2) lamp(2, 0); } }); if (any) IM.instanceMatrix.needsUpdate = true; });
+    V.famClear = () => { CR.on = V.guest = false; HV.forEach((v, i) => { lamp(i, 0); v.fam = null; for (let k = 0; k < 4; k++) IM.setMatrixAt(i * 4 + k, z0); }); IM.instanceMatrix.needsUpdate = true; };
   }
 
   // ---- snowballs ----
@@ -870,7 +905,7 @@ const VIEW = await (async () => {
     // rings on the snow: solid = needs light tonight, dotted = tomorrow
     const rg = quad(), ra = new THREE.InstancedBufferAttribute(new Float32Array(16 * 4), 4); ra.setUsage(THREE.DynamicDrawUsage); rg.setAttribute('iA', ra); rg.instanceCount = 16; const rmm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false }), ia = attribute('iA', 'vec4'), sz = 2.9; rmm.positionNode = vec3(ia.x.add(positionGeometry.x.mul(sz)), .03, ia.y.sub(positionGeometry.y.mul(sz))); const ru = uv().sub(.5), rr2 = length(ru).mul(sz), an = TSL.atan(ru.y, ru.x).div(TAU).mul(20), k = varying(ia.w), al2 = varying(ia.z), band = w => smoothstep(w, w * .4, abs(rr2.sub(1.2))); rmm.colorNode = vec4(select(k.greaterThan(1.5), vec3(.62, .87, 1.15), select(k.greaterThan(.5), vec3(.75, .84, 1), vec3(1.15, .92, .62))), select(k.greaterThan(1.5), band(.06).mul(smoothstep(.3, .22, abs(fract(an.mul(.6)).sub(.5)))), select(k.greaterThan(.5), band(.055).mul(smoothstep(.2, .1, abs(fract(an).sub(.5)))), band(.055))).mul(al2)); const ro = new THREE.Mesh(rg, rmm); ro.frustumCulled = false; ro.renderOrder = 1; scene.add(ro);
     const rv = HV.map(() => 0); upd.push(dt => { const play = HUD.live; HV.forEach((v, i) => { const h = S.houses[i], st = h.st, tomo = st === 'later' && h.def.n === S.night + 1 && !h.def.late, kind = st === 'loan' ? 2 : tomo ? 1 : 0, want = !play ? 0 : st === 'open' ? .85 + Math.sin(tm * 2.4) * .12 * U.calm.value : st === 'loan' ? .8 : tomo ? (S.draw ? 1 : .55) : 0; rv[i] = damp(rv[i], want, 6, dt); ra.array.set([h.def.lx, h.def.lz, rv[i], want ? kind : ra.array[i * 4 + 3]], i * 4); }); ra.needsUpdate = true; });
-    const hg = quad(), ha = new THREE.InstancedBufferAttribute(new Float32Array(20 * 4), 4); hg.setAttribute('iA', ha); hg.instanceCount = 20; ha.setUsage(THREE.DynamicDrawUsage); const hm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); const hA = attribute('iA', 'vec4'); hm.positionNode = bill(hA.xyz, 3.4, 3.4); const hr = length(uv().sub(.5)).mul(2); hm.colorNode = vec4(vec3(1, .62, .26), pow(max(float(1).sub(hr), 0), 2.6).mul(varying(hA.w)).mul(.62).add(pow(max(float(1).sub(hr.mul(3.4)), 0), 2).mul(varying(hA.w)).mul(.6))); const hO = new THREE.Mesh(hg, hm); hO.frustumCulled = false; hO.renderOrder = 7; scene.add(hO); V.halo = ha;
+    const hg = quad(), ha = new THREE.InstancedBufferAttribute(new Float32Array(36 * 4), 4); hg.setAttribute('iA', ha); hg.instanceCount = 36; ha.setUsage(THREE.DynamicDrawUsage); const hm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); const hA = attribute('iA', 'vec4'); hm.positionNode = bill(hA.xyz, 3.4, 3.4); const hr = length(uv().sub(.5)).mul(2); hm.colorNode = vec4(vec3(1, .62, .26), pow(max(float(1).sub(hr), 0), 2.6).mul(varying(hA.w)).mul(.62).add(pow(max(float(1).sub(hr.mul(3.4)), 0), 2).mul(varying(hA.w)).mul(.6))); const hO = new THREE.Mesh(hg, hm); hO.frustumCulled = false; hO.renderOrder = 7; scene.add(hO); V.halo = ha;
   }
   function snowfall() {
     const N = low ? 500 : 1500, g = quad(), a = new Float32Array(N * 4); for (let i = 0; i < N * 4; i++) a[i] = R3(); g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = N; const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false }), s = attribute('iA', 'vec4'), t = U.t.mul(U.calm.mul(.65).add(.35)), H = 17, y = fract(s.y.sub(t.mul(s.w.mul(.045).add(.05)))).mul(H), sway = sin(t.mul(s.w.add(.5)).add(s.x.mul(40))).mul(.5); m.positionNode = bill(vec3(fract(s.x.add(t.mul(.012))).sub(.5).mul(52).add(sway), y, fract(s.z.add(t.mul(.006))).mul(44).sub(24)), s.w.mul(.075).add(.05), s.w.mul(.075).add(.05)); const r = length(uv().sub(.5)).mul(2); m.colorNode = vec4(.92, .96, 1.08, pow(max(float(1).sub(r), 0), .8).mul(.75).mul(U.snow)); const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 10; scene.add(o);
@@ -913,7 +948,7 @@ const VIEW = await (async () => {
       d = wide < 1 ? 27 : 19; pitch = .62; z = -3.6; yaw = -.08; const half = d * Math.tan(FOV / 2 * Math.PI / 180) * cam.aspect, g = S.ghosts[0], to = S.phase === 'opening' ? (g && !g.done ? g.x : 9) : S.meet < 0 ? P.x : 9; x = half >= 7 ? 2.6 : clamp(to, Math.min(2.6, half - 3.2), Math.max(2.6, 9.8 - half));
     }
     else if (shot === 'home') { const s = clamp(P.x / 7.35, -1, 1); d = wide < 1 ? 27 : 19; pitch = .62; yaw = -.08; x = P.x - (wide < 1 ? 1.6 : 4.75) * s; z = clamp(P.z + 1.2, -3.9, 8.6); }
-    else if (shot === 'end') { d = wide < 1 ? 38 : 26 + 4 * Math.cos(Math.min(tm - endAt, 30) * .1) * U.calm.value; pitch = .22; yaw = .2 - Math.min(tm - endAt, 40) * .006 * U.calm.value; x = 1; y = 3.6; z = -4; }
+    else if (shot === 'end') { d = wide < 1 ? 38 : 26 + 4 * Math.cos(Math.min(tm - endAt, 30) * .1) * U.calm.value; pitch = .22; yaw = .2 - Math.min(tm - endAt, 40) * .006 * U.calm.value; x = d * Math.tan(FOV / 2 * Math.PI / 180) * cam.aspect < 7 ? 3.6 : 1; y = 3.6; z = -4; }
     else if (fit.tall) { const m = Math.max(0, 18.1 - fit.half); x = clamp(f.x, -m, m); }
     if (shot === 'play' && !fit.tall && !Opt.calm) { x = P.x * .022; z += P.z * .012; }
     gt.set(x, y, z); gp.set(x + Math.sin(yaw) * Math.cos(pitch) * d, y + Math.sin(pitch) * d, z + Math.cos(yaw) * Math.cos(pitch) * d);
@@ -935,6 +970,7 @@ const VIEW = await (async () => {
     if (st !== 'end') { V.famClear(); V.propsReset(); if (st !== 'finale') TR.clear(); for (const b of BP) if (b.d) freeBall(b); V.propsReset(); }
     HV.forEach((v, i) => { v.home = S.isLit(S.houses[i]) && (i > 0 || st === 'end'); });                   // one house has a light and nobody in it
     if (st === 'title' || st === 'opening' || st === 'night1') dress(); if (st === 'night2' || st === 'night3') visit(st === 'night3');
+    if (st === 'end') V.gather();
     if (st !== 'end') { const lit = m => clamp(S.houses.filter(h => h.def.n > 0 && h.def.n <= m && S.isLit(h)).length, 1, 9); left = [0, 0, 1, lit(2), lit(3)]; snapStep = true; }
   };
   // someone small came by in the night: from the Bell house to the window, two feet side by side beneath it, over to the door, and home again. On Christmas Eve they brought a grown-up along
@@ -1242,7 +1278,7 @@ const App = { mode: 'load', paused: false, speed: 1 };
     e.querySelector('h2').textContent = 'I walked it.';
     e.querySelector('.e1').textContent = `Home for Christmas: ${n} of ${T}.`;
     e.querySelector('.st').textContent = `Walks borrowed: ${s.borrowed}. Paid back: ${s.burst}. Lanterns lost to a snowball: ${s.crash}. Times bowled over: ${s.hit}.`;
-    setTimeout(() => { if (A.mode === 'end') { HUD.screen('end'); $('b-again').focus({ preventScroll: true }); } }, Opt.calm ? 1500 : 5200);
+    setTimeout(() => { if (A.mode === 'end') { HUD.screen('end'); $('b-again').focus({ preventScroll: true }); } }, Opt.calm ? 5000 : 8200);
   }
   function coach(dt) {                                                   // quiet help for whoever is standing still
     if (S.phase === 'finale' || S.phase === 'home') {                     // the last scene speaks only to someone who has stopped
