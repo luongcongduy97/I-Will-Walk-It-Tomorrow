@@ -64,7 +64,7 @@ h2{font:700 clamp(32px,5vw,54px)/1.05 var(--ttl);text-wrap:balance}
 #title>div{max-width:760px;padding:0 clamp(4px,3vw,44px) clamp(6px,3vh,34px)}
 #title p{font-size:19px;color:var(--snow);margin:12px 0 18px;max-width:34em}.row{display:flex;flex-wrap:wrap;gap:10px}
 .how{margin-top:16px!important;font-size:15px!important;color:var(--dim)!important}
-#card{background:rgba(6,12,34,.66);text-align:center}#card p{font-size:21px;margin-top:12px;max-width:30em;text-wrap:balance}#card .big{color:var(--loan);font-weight:700}#card .sk{font-size:15px;color:var(--dim);margin-top:22px}
+#card{background:rgba(6,12,34,.66);text-align:center}#card p{font-size:21px;margin-top:12px;max-width:30em;text-wrap:balance}#card .big{color:var(--loan);font-weight:700}#card .sk{font-size:15px;color:var(--dim);margin-top:22px}#card .sk.go{display:inline-block;font:700 16px/1.2 var(--ui);background:var(--warm);color:#1a1206;border-radius:12px;padding:14px 20px;cursor:pointer}
 #pause{background:rgba(6,12,34,.8)}.box{width:min(430px,100%);display:grid;gap:10px;margin:auto}.box h2{margin-bottom:4px}.box label{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:46px;padding:0 4px;font-size:17px}
 input[type=range]{width:170px;accent-color:var(--warm);height:28px}input[type=checkbox]{width:26px;height:26px;accent-color:var(--warm)}select{font:700 16px var(--ui);background:var(--ink2);color:var(--snow);border:2px solid rgba(195,208,238,.38);border-radius:10px;min-height:44px;padding:0 10px}
 #end{align-items:flex-end;background:linear-gradient(0deg,rgba(6,12,34,.9),rgba(6,12,34,.2) 60%,transparent)}#end>div{max-width:720px;text-align:center;padding-bottom:clamp(4px,3vh,30px)}#end p{font-size:20px;margin-top:10px}#end .st{color:var(--dim);font-size:16px}#end .row{justify-content:center;margin-top:18px}
@@ -149,6 +149,8 @@ const TREE = { x: 0, z: -6, r: 1.5 };
 const OBST = [...HOUSES.map(h => ({ x: h.x, z: h.z, r: HOUSE_R })), TREE];
 const DOOR = { x: 8.6, z: -4.4 };                                        // where the lamplighter starts every night
 const OPENING = [[-2.4, -3.2], [-.6, -2.6], [1.6, -2.7], [3.8, -3.6], [5.6, -4.3], [7.35, -4.8]];
+const HOMEDOOR = { x: 5.85, z: -5.1 };                                     // the snow in front of the lamplighter's own door
+const MEET = { fade: 1.8, turn: 3.4, burst: 8.6, home: 10.8 };           // the last lantern: when tomorrow's self is gone, when the one at the door leaves, when morning comes back, when you may walk again (seconds)
 const NIGHTS = [null, { dur: 70, hold: true, late: [.4, .7] }, { dur: 80, late: [.38, .82] }, { dur: 76, late: [.28, .56, .84] }];   // late: when the next family sets out (fraction of the night)
 
 // One step of walking with wall-following: slides around houses instead of stopping at them. Used by the lamplighter and by the path you draw.
@@ -209,9 +211,13 @@ const Sim = (() => {
 
   const mkDebt = (h, pts, mass, carry) => ({ id: ++uid, h, pts, n: pts.length - 1, walked: new Uint8Array(pts.length), next: 1, swal: 0, mass, carry: carry || 0, st: 'owed', wait: 0, wait0: 1, s: 0, r: ballBase(mass), x: pts[0].x, z: pts[0].z, dx: 0, dz: 1, notes: pts.map(noteAt) });
   const openingPts = () => resample(smoothPath(OPENING.map(p => ({ x: p[0], z: p[1] }))), 9);
+  S.nine = openingPts(); S.nine.forEach((p, i, a) => { const u = a[Math.max(0, i - 1)], v = a[Math.min(9, i + 1)]; p.h = Math.atan2(v.x - u.x, v.z - u.z); });   // these prints never snow over
+  const NINE = 1.2, NINE_V = NINE * pathLen(S.nine) / 9;                  // 1.2 steps a second, the first time and the last
+  const W = S.other = { x: DOOR.x, z: DOOR.z, a: 0, step: 0, moving: false, foot: 0, fs: 0 };   // whoever stands at the door while the nine steps are walked
 
   S.reset = () => {
     uid = 0; S.night = 0; S.clock = 0; S.debts = []; S.ghosts = []; S.draw = null; S.did = {}; S.ev.length = 0;
+    S.back = 0; S.meet = S.inT = -1; S.gone = S.inside = S.scarf = false; S.pace = SPEED;
     S.stats = { borrowed: 0, owed: 0, walked: 0, burst: 0, crash: 0, hit: 0 };
     S.houses = HOUSES.map(def => ({ id: def.id, def, st: 'later', rem: 0 }));
     place(DOOR.x, DOOR.z);
@@ -221,22 +227,24 @@ const Sim = (() => {
   // ---- phases ----
   S.opening = () => {
     S.reset(); S.phase = 'opening'; S.t = 0;
-    S.ghosts.push({ pts: openingPts(), s: -2.2, v: 2.1, h: S.houses[0], open: true, notes: openingPts().map(noteAt), x: OPENING[0][0], z: OPENING[0][1], dx: 1, dz: 0 });
+    S.ghosts.push({ pts: openingPts(), s: -1.3, v: NINE, h: S.houses[0], open: true, scarf: true, notes: openingPts().map(noteAt), x: OPENING[0][0], z: OPENING[0][1], dx: 1, dz: 0 });
     ev('phase');
   };
   S.startNight = n => {
     S.night = n; S.phase = 'night'; S.t = 0; S.clock = 0; S.endT = -1; S.draw = null; S.ghosts = []; S.idle = 0;
-    place(DOOR.x, DOOR.z);
+    place(DOOR.x, DOOR.z); S.scarf = false;
     for (const h of S.houses) if (h.st === 'later' && h.def.n === n && !h.def.late) h.st = 'open';
     S.lateI = 0; S.rung = false;
     wake(); ev('phase');
   };
-  S.startDawn = () => { S.phase = 'dawn'; S.t = 0; S.endT = -1; S.draw = null; S.ghosts = []; place(DOOR.x, DOOR.z); wake(); ev('phase'); };
+  S.startDawn = () => { S.phase = 'dawn'; S.t = 0; S.endT = -1; S.draw = null; S.ghosts = []; S.scarf = true; place(DOOR.x, DOOR.z); wake(); ev('phase'); };
   S.startFinale = () => {
     S.phase = 'finale'; S.t = 0; S.endT = -1; S.draw = null; S.ghosts = []; S.debts = S.debts.filter(d => d.st !== 'owed');
-    place(-6.4, -1.2);
+    place(-6.4, -1.2); S.scarf = true; S.idle = S.back = 0; S.meet = S.inT = -1; S.gone = S.inside = false; S.pace = SPEED;
+    W.x = DOOR.x; W.z = DOOR.z; W.step = W.fs = 0; W.moving = false;
     const d = mkDebt(S.houses[0], openingPts(), 6); d.st = 'wait'; d.last = true; d.wait = d.wait0 = 1e9; S.debts.push(d); ev('phase');
   };
+  S.startHome = () => { S.phase = 'home'; S.t = 0; S.idle = 0; S.meet = -1; IN.go = false; ev('home'); };   // nothing owed, nothing numbered: walk wherever you like
   function wake() {                                                      // last night's paths come due: the balls stand at their starts and roll one after another
     S.debts = S.debts.filter(d => d.st === 'owed');
     S.debts.forEach((d, i) => { d.st = 'wait'; d.wait = d.wait0 = (i ? S.debts[0].wait0 + i * Math.min(S.phase === 'dawn' ? 9 : 8, 60 / S.debts.length) : 5 + hyp(d.pts[0].x - P.x, d.pts[0].z - P.z) / SPEED * 1.25); });
@@ -284,7 +292,7 @@ const Sim = (() => {
     const n = clamp(D.n, 3, MAX_STEPS), pts = resample(smoothPath(D.pts), n), d = mkDebt(D.h, pts, n);
     pts[n].x = D.h.def.lx; pts[n].z = D.h.def.lz;
     S.debts.push(d); S.stats.borrowed++; S.stats.owed += n;
-    S.ghosts.push({ pts, s: 0, v: GHOST_SPEED, h: D.h, debt: d, notes: d.notes, x: P.x, z: P.z, dx: 0, dz: 1 });
+    S.ghosts.push({ pts, s: 0, v: GHOST_SPEED, h: D.h, debt: d, scarf: S.night > 1, notes: d.notes, x: P.x, z: P.z, dx: 0, dz: 1 });
     S.draw = null; ev('borrow', { d }); return true;
   };
 
@@ -293,7 +301,8 @@ const Sim = (() => {
   function walk(dt) {
     P.safe = Math.max(0, P.safe - dt);
     if (P.down > 0) { P.down -= dt; P.moving = false; if (P.down <= 0) { P.down = 0; P.safe = 1.6; ev('up'); } return; }
-    let dx = IN.dx, dz = IN.dz, l = hyp(dx, dz), step = SPEED * dt;
+    if (S.phase === 'finale') S.pace = damp(S.pace, S.back ? NINE_V : SPEED, 4, dt);
+    let dx = IN.dx, dz = IN.dz, l = hyp(dx, dz), step = (S.phase === 'finale' ? S.pace : SPEED) * dt;
     if (l > .1) { IN.go = false; if (l > 1) { dx /= l; dz /= l; } else step *= Math.max(.35, l); if (l <= 1) { dx /= l; dz /= l; } }
     else if (IN.go) { dx = IN.tx - P.x; dz = IN.tz - P.z; l = hyp(dx, dz); if (l < .12) { IN.go = false; P.moving = false; return; } dx /= l; dz /= l; step = Math.min(step, l); }
     else { P.moving = false; return; }
@@ -332,12 +341,12 @@ const Sim = (() => {
       if (d.st !== 'wait' && d.st !== 'roll') continue;
       if (P.down <= 0) pay(d);
       d.h.rem = d.n - d.next + 1 + d.swal;
-      if (d.next > d.n && !d.swal) {
+      if (d.next > d.n && !d.swal && (!d.last || S.meet >= MEET.burst)) {
         d.st = 'paid'; if (!d.last) { d.h.st = 'lit'; d.h.rem = 0; S.stats.burst++; } ev('burst', { d, x: d.x, z: d.z, r: d.r }); continue;
       }
       if (d.st === 'wait') { d.wait -= dt; if (d.wait <= 0) { d.st = 'roll'; ev('roll', { d }); } continue; }
       let v = SPEED * (.68 + .16 * clamp((d.mass - 10) / 50, 0, 1)) * sstep(-.4, 1.6, d.s);
-      if (d.last) v = Math.min(1.3, Math.max(0, (d.next - 2.2 - d.s) * 2));                    // the very last ball never catches up
+      if (d.last) v = Math.min(1.3, Math.max(0, (Math.min(d.next - 2.2, 6) - d.s) * 2));       // the very last ball never catches up, and stops where the wall gets close
       d.s = Math.min(d.n, d.s + v * dt); d.spd = v; along(d.pts, d.s, d);
       d.r = Math.min(2.5, ballBase(d.mass) * (1 + .55 * d.s / d.n) + .025 * d.swal);
       while (d.next <= d.n && d.next <= d.s + .15) { d.walked[d.next] = 2; d.swal++; ev('swallow', { d, i: d.next, x: d.x, z: d.z }); lead(d); }   // too late: that print is part of the ball now
@@ -358,14 +367,43 @@ const Sim = (() => {
     }
     d.h.rem = next; ev('crash', { d, h: d.h, x: d.x, z: d.z, r: d.r, left, next });
   }
+  // The nine steps lead back to December 22: S.back counts how far. At the ninth the two of you share one doorstep, and one of you walks away from it.
+  function meeting(dt) {
+    const d = S.debts[S.debts.length - 1], t0 = S.meet;
+    if (t0 < 0) { S.back = d.next - 1; W.a = Math.atan2(P.x - W.x, P.z - W.z); if (d.next > d.n) { S.meet = 0; IN.go = P.moving = false; ev('arrive', { h: S.houses[0] }); } return; }
+    S.meet += dt; const past = t => t0 < t && S.meet >= t;
+    if (past(MEET.fade)) { S.gone = true; W.a = Math.atan2(6.6 - W.x, -5.6 - W.z); ev('gone', { x: P.x, z: P.z }); }   // a look at the window
+    if (S.meet > MEET.turn && S.meet < MEET.burst) {
+      const g = S.houses[1].def, dx = g.lx - W.x, dz = g.lz - W.z, l = hyp(dx, dz) || 1, ox = W.x, oz = W.z, q = steer(ox, oz, dx / l, dz / l, SPEED * dt, .12, false, true);
+      W.x = q.x; W.z = q.z; W.step += hyp(W.x - ox, W.z - oz); W.a = Math.atan2(W.x - ox, W.z - oz); W.moving = true;
+      if (W.step - W.fs > .62) { W.fs = W.step; W.foot ^= 1; ev('foot', { x: W.x, z: W.z, a: W.a, side: W.foot, far: W.step }); }
+    }
+    if (past(MEET.burst)) { S.back = 0; S.gone = W.moving = false; place(DOOR.x, DOOR.z); P.a = Math.atan2(HOMEDOOR.x - P.x, HOMEDOOR.z - P.z); }   // morning again, on the very spot the other one left
+    if (past(MEET.home)) S.startHome();
+  }
+  function goingIn(dt) {
+    if (S.inT < 0) {
+      walk(dt);
+      if (hyp(P.x - HOMEDOOR.x, P.z - HOMEDOOR.z) < .75) { S.inT = 0; S.inX = P.x; S.inZ = P.z; IN.go = false; ev('enter'); }
+      else if (S.idle > 40 && !IN.go) S.goTo(HOMEDOOR.x, HOMEDOOR.z);     // never stuck, not even here
+      return;
+    }
+    const t0 = S.inT, k = sstep(0, 1, (S.inT += dt)), h = S.houses[0].def, ox = P.x, oz = P.z;
+    P.x = lerp(S.inX, h.x - .55, k); P.z = lerp(S.inZ, h.z + .85, k); P.moving = k < 1; P.a = Math.PI; P.step += hyp(P.x - ox, P.z - oz);
+    if (t0 < 1 && S.inT >= 1) { S.inside = true; ev('inside', { h: S.houses[0] }); }
+    if (t0 < 4.4 && S.inT >= 4.4) { S.phase = 'end'; ev('end'); }
+  }
   S.tick = dt => {
     S.t += dt;
     if (S.phase === 'opening') { ghosts(dt); if (!S.ghosts.length) S.startNight(1); return; }
+    if (S.phase === 'home') { S.idle += dt; goingIn(dt); return; }
     if (S.phase !== 'night' && S.phase !== 'dawn' && S.phase !== 'finale') return;
     const slow = S.draw ? .12 : 1, sd = dt * slow; S.idle += dt;
-    if (S.draw) { P.moving = false; P.safe = Math.max(0, P.safe - sd); } else walk(dt);
+    if (S.draw) { P.moving = false; P.safe = Math.max(0, P.safe - sd); } else if (S.meet < 0) walk(dt);
+    if (S.night === 3 && S.phase === 'night' && !S.scarf && P.step > .9) { S.scarf = true; ev('scarf'); }   // it hung on your own lantern post
     ghosts(dt);
     if (S.phase !== 'opening') for (const h of S.houses) if (h.st === 'open' && !S.draw && hyp(P.x - h.def.lx, P.z - h.def.lz) < LIGHT_R && !S.ghosts.some(g => g.h === h) && S.endT < 0) light(h, 'you');
+    if (S.phase === 'finale') meeting(dt);
     balls(sd);
     if (S.phase === 'night') {
       const N = NIGHTS[S.night], left = tonight().filter(h => h.st === 'open'), pend = S.pending();
@@ -381,7 +419,7 @@ const Sim = (() => {
       } else { S.endT -= dt; if (S.clock < 1) S.clock = Math.min(1, S.clock + dt * .5); if (!S.rung && S.clock >= 1) { S.rung = true; ev('midnight'); } if (S.endT <= 0 && S.rung) { S.rung = false; S.phase = 'between'; ev('over'); } }
     } else if (S.phase === 'dawn') {
       if (S.endT < 0) { if (!S.active().length) { S.endT = 2.4; ev('done'); } } else { S.endT -= dt; if (S.endT <= 0) { S.phase = 'between'; ev('over'); } }
-    } else if (S.endT < 0) { if (S.debts[S.debts.length - 1].st === 'paid') { S.endT = 3.2; ev('done'); } } else { S.endT -= dt; if (S.endT <= 0) { S.phase = 'end'; ev('end'); } }
+    }
   };
   S.nextStage = () => {                                                  // what follows the night that just ended
     if (S.night < 3) return 'night' + (S.night + 1);
@@ -455,10 +493,11 @@ const SND = (() => {
   const burst = (t, f0, f1, q, peak, dur, to, type = 'bandpass') => { const n = ac.createBufferSource(), b = filt(type, f0, q), g = ac.createGain(); n.buffer = white; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(peak, t + Math.min(.012, dur * .2)); g.gain.exponentialRampToValueAtTime(.0001, t + dur); n.connect(b); b.connect(g); g.connect(to); n.start(t, R() * .6, dur + .05); end(n, b, g); };
   const thump = (t, f0, f1, peak, dur, to) => { const o = tone(f0, t, peak, dur, to, 'sine', .005); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * .8); };
   const jingle = (t, v, to = music) => { for (const f of [5200, 6700, 8100]) tone(f * (.98 + R() * .04), t, .012 * v, .16, to); burst(t, 8200, 9500, 1.2, .03 * v, .09, to); };
+  const ting = (t, v, to) => { tone(2349, t, .016 * v, .5, to); tone(3520 * 1.01, t, .009 * v, .32, to); };      // the bell on the scarf
   const crunch = (x, v, ice) => { const t = ac.currentTime, o = pan(x, fx); if (ice) { burst(t, 3800, 5200, 3, .05 * v, .05, o); tone(1500 + R() * 500, t, .012 * v, .07, o); return; } for (let i = 0; i < 3; i++) burst(t + i * (.018 + R() * .012), 1500 + R() * 1300, 900 + R() * 500, 1.1, (.085 - i * .02) * v, .055 + R() * .03, o); thump(t, 120, 62, .05 * v, .08, o); };
 
   // ---- the band ----
-  const LAY = { title: [1, 1, 0, 0, 96], opening: [0, 0, 0, 0, 96], night1: [1, .7, 0, 0, 100], night2: [1, .85, .8, 0, 106], night3: [1, .9, 1, 1, 116], dawn: [1, 1, 1, .8, 112], finale: [0, .5, 0, 0, 88], card: [.6, .8, 0, 0, 92], end: [1.15, 1.1, .8, .7, 98] };   // bells, pad, bass, sleigh bells, tempo
+  const LAY = { title: [1, 1, 0, 0, 96], opening: [0, 0, 0, 0, 96], night1: [1, .7, 0, 0, 100], night2: [1, .85, .8, 0, 106], night3: [1, .9, 1, 1, 116], dawn: [1, 1, 1, .8, 112], finale: [0, .5, 0, 0, 88], home: [0, .6, 0, 0, 88], card: [.6, .8, 0, 0, 92], end: [1.15, 1.1, .8, .7, 98] };   // bells, pad, bass, sleigh bells, tempo
   function schedule(t, sl, dur) {
     const [bl, pd, bs, sb] = LAY[stage] || LAY.night1, bar = Math.floor(sl / 6), b = sl % 6, ch = CHORD[bar];
     if (pd && b === 0) for (const m of ch) { const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), f = filt('lowpass', 520 + m * 5, .4), L = dur * 6; o.type = 'triangle'; o2.type = 'sawtooth'; o.frequency.value = mtof(m); o2.frequency.value = mtof(m) * 1.004; const og = gain(.18, f); o.connect(f); o2.connect(og); f.connect(g); g.connect(music); g.connect(wet); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.021 * pd, t + L * .45); g.gain.linearRampToValueAtTime(.0001, t + L * 1.25); o.start(t); o2.start(t); o.stop(t + L * 1.3); o2.stop(t + L * 1.3); end(o, f, g); end(o2, og); }
@@ -473,11 +512,14 @@ const SND = (() => {
     if (!ac || ac.state !== 'running') return; const t = ac.currentTime + .005;
     if (voices > 150 && e.t !== 'crash' && e.t !== 'burst') return;
     switch (e.t) {
-      case 'foot': crunch(e.x, .9, S.night !== 1 && riverD(e.x, e.z) < 0); break;
-      case 'gstep': airy(stepMidi(e.note), t, 1.25, e.x); break;                                         // borrowed: far away, in light
+      case 'foot': crunch(e.x, e.far ? .9 * clamp(1 - e.far / 11, .1, 1) : .9, S.night !== 1 && riverD(e.x, e.z) < 0); if (S.scarf && !e.far && e.side) ting(t + .03, 1, pan(e.x, fx)); break;
+      case 'gstep': airy(stepMidi(e.note), t, 1.25, e.x); if (e.g.scarf && e.i % 2) ting(t + .03, 1.2, wet); break;                                         // borrowed: far away, in light
       case 'step': box(stepMidi(e.note), t, 1.35, e.x, .35); tone(mtof(stepMidi(e.note) - 12), t, .06, .5, music, 'triangle'); break;   // repaid: the same phrase, near and warm
-      case 'lit': { const n = TUNE.filter(q => q.h === e.h.id), x = e.h.def.x; n.forEach((q, i) => box(q.m, t + i * .13, 1.2, x)); box(n[1].m + 12, t + .27, .7, x); burst(t, 500, 1500, .8, .07, .25, pan(x, fx)); break; }
+      case 'arrive': case 'lit': { const n = TUNE.filter(q => q.h === e.h.id), x = e.h.def.x; n.forEach((q, i) => box(q.m, t + i * .13, 1.2, x)); box(n[1].m + 12, t + .27, .7, x); burst(t, 500, 1500, .8, .07, .25, pan(x, fx)); break; }
       case 'late': jingle(t, 2.2, fx); jingle(t + .14, 1.6, fx); jingle(t + .28, 2, fx); break;
+      case 'scarf': jingle(t, 2, fx); ting(t + .1, 2, fx); ting(t + .24, 1.6, fx); break;
+      case 'enter': thump(t + .1, 150, 70, .12, .12, fx); break;
+      case 'inside': box(74, t + .25, 1.7, HOUSES[0].x, 1); box(62, t + .25, .9, HOUSES[0].x, .8); break;                               // the first note of the village song
       case 'borrow': burst(t, 500, 2600, 1.4, .09, .5, wet); break;
       case 'roll': thump(t, 80, 38, .4, .5, fx); burst(t, 900, 300, .8, .12, .4, fx); break;
       case 'swallow': thump(t, 190, 70, .16, .14, pan(e.x, fx)); break;
@@ -499,7 +541,7 @@ const SND = (() => {
     while (next < now + look) { schedule(next + (slot % 2 ? d * .06 : 0), slot, d); slot = (slot + 1) % 48; next += d; }
     while (bellT > 0 && A._b < now + look) { church(A._b, bellT === 12 ? .62 : .5); A._b += .62; bellT--; }
     // snowballs: closeness to you decides the level
-    let v = 0, px = 0, sp = 0; if (App.mode === 'play' && !App.paused) for (const b of S.debts) if (b.st === 'roll') { const c = Math.pow(clamp(1.15 - hyp(b.x - S.player.x, b.z - S.player.z) / 17, .12, 1), 1.7) * (.45 + b.r * .35); v += c; px += b.x * c; sp = Math.max(sp, c); }
+    let v = 0, px = 0, sp = 0; if (App.mode === 'play' && !App.paused) for (const b of S.debts) if (b.st === 'roll') { const c = Math.pow(clamp(1.15 - hyp(b.x - S.player.x, b.z - S.player.z) / 17, .12, 1), 1.7) * (.45 + b.r * .35) * (b.last ? Math.min(1, b.spd || 0) : 1); v += c; px += b.x * c; sp = Math.max(sp, c); }
     if (v) rum.p.pan && rum.p.pan.setTargetAtTime(clamp(px / v / 19, -.8, .8), now, .15); v = Math.min(1.3, v) * (S.draw ? .3 : 1); rum.g.gain.setTargetAtTime(v * .5, now, .12); rum.f.frequency.setTargetAtTime(85 + sp * 190, now, .15); rum.g2.gain.setTargetAtTime(v * .035, now, .12); rum.o.frequency.setTargetAtTime(36 + sp * 14, now, .3);
     const n = S.draw ? S.draw.n : -1; if (n !== lastN) { if (n > 2 && n > lastN && S.draw) { const e = S.draw.pts[S.draw.pts.length - 1]; airy(stepMidi(noteAt(e, n)), now, .55, e.x); } lastN = n; }
   };
@@ -588,6 +630,9 @@ const VIEW = await (async () => {
 
   // ===== [SCENE] =====
   let tm = 0, glow, puff, sun, hemi, fill; const upd = [];
+  // The last nine steps undo the three nights: each house has the step at which its light goes out, latest night first. When morning returns they come back in the order they were lit.
+  const offAt = i => (!i ? 8 : i > 9 ? 1 + ((15 - i) >> 1) : i > 4 ? 4 + ((9 - i) >> 1) : 7 + ((4 - i) >> 1));
+  let backAt = -99, bk = 0, iceW = 0; const undone = i => S.back >= offAt(i) && (i > 0 || S.back < 9), shown = i => (S.back ? !undone(i) : !i || tm - backAt > i * .12);
   const HV = HOUSES.map((h, i) => { const r = rng(900 + i * 17); return { h, s: .97 + r() * .1, flip: r() < .5 ? -1 : 1, col: ['#a8432f', '#c98b3a', '#4f6d58', '#7d4a34', '#58708f', '#b5653a', '#8c3a40', '#6b7a4a'][(i * 5 + 2) % 8], light: [h.lx + .5, 1.5, h.lz - .32], fam: null, r }; });
 
   function sky() {
@@ -623,6 +668,15 @@ const VIEW = await (async () => {
   const SNOW = '#e4ecfb', WOOD = '#4a3024', DARK = '#2b1d18', BULB = ['#ff4b3a', '#ffc44d', '#59d66f', '#58a8ff'];
   const atlas = (n, cols, cell, draw) => { const c = document.createElement('canvas'); c.width = cols * cell; c.height = Math.ceil(n / cols) * cell; const g = c.getContext('2d'); for (let i = 0; i < n; i++) { g.save(); g.translate((i % cols) * cell, Math.floor(i / cols) * cell); draw(g, i, cell); g.restore(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; return t; };
 
+  // the lamplighter's own door: shut for three nights, ajar on Christmas morning, with light spilling out over the snow
+  function ownDoor(leaf, h, s, z) {
+    const k = new Kit(), g = new THREE.Group(); k.house = 0; leaf(k, .23, 0); const m = new THREE.Mesh(k.geo(), propMat()); m.castShadow = true; g.add(m); g.scale.setScalar(s); g.position.set(h.x - .79 * s, 0, h.z + (z + .045) * s); scene.add(g);
+    const on = uniform(0), pm = new THREE.MeshBasicNodeMaterial({ fog: false }), pane = new THREE.Mesh(new THREE.PlaneGeometry(.46 * s, .82 * s), pm); pm.colorNode = vec3(2.1, 1.2, .45).mul(on); pane.position.set(h.x - .56 * s, .53 * s, h.z + (z + .054) * s); scene.add(pane);
+    const y = .04, q = [[h.x - .8 * s, h.z + 1.12], [h.x - .3 * s, h.z + 1.12], [8.95, -3.75], [6.7, -2.75]], lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(q.flatMap(([X, Z]) => [X, y, Z]), 3)); lg.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); lg.setIndex([0, 2, 1, 0, 3, 2]);
+    const lm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }), u = uv(); lm.colorNode = vec4(1.5, .86, .3, smoothstep(0, .16, u.x).mul(smoothstep(1, .84, u.x)).mul(smoothstep(1.02, .1, u.y)).mul(on).mul(.78)); const beam = new THREE.Mesh(lg, lm); beam.renderOrder = 1; scene.add(beam);
+    let a = 0; upd.push(dt => { a = damp(a, S.phase === 'home' && !S.inside ? 1 : 0, S.inside ? 5 : 1.6, dt); g.rotation.y = -1.15 * a; on.value = a; pane.visible = beam.visible = a > .01; });
+  }
+
   function village() {
     const K = new Kit(), win = { p: [], u: [], h: [], i: [] }, sig = { p: [], u: [], h: [], i: [] };
     const plate = (B, m, w, h, u0, v0, u1, v1, id) => { const b = B.p.length / 3; for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const q = V3(x * w / 2, y * h / 2, 0).applyMatrix4(m); B.p.push(q.x, q.y, q.z); B.u.push(x < 0 ? u0 : u1, y < 0 ? v0 : v1); B.h.push(id); } B.i.push(b, b + 1, b + 2, b, b + 2, b + 3); };
@@ -637,10 +691,11 @@ const VIEW = await (async () => {
         for (let i = 0; i < 4; i++) K.cyl(.022, 0, .1 + ((i * 5 + id) % 3) * .05, sd * (W / 2 + .19), y0 - .3, -D / 2 + .25 + i * .42, '#cfe2ff', 5); }
       K.smooth(.13, 0, top + .1, 0, SNOW, 1, .8, 8.2);
       K.box(.3, .7, .3, f * .5, top - .1, -.35, '#6e4238'); K.box(.38, .1, .38, f * .5, top + .28, -.35, SNOW); v.chim = V3(h.x + f * .5 * s, (top + .4) * s, h.z - .35 * s);
-      K.box(.56, .92, .06, -.56, .56, z + .02, DARK); K.box(.46, .82, .06, -.56, .53, z + .045, ['#6d2b26', '#2f5140', '#31486b'][id % 3]); K.ring(.13, .045, -.56, .68, z + .1, '#2f7a45'); K.ball(.035, -.56, .56, z + .15, '#e8412f', 1, 1, 1, 0);
+      const leaf = (k, x, z) => { k.box(.46, .82, .06, x, .53, z, ['#6d2b26', '#2f5140', '#31486b'][id % 3]); k.ring(.13, .045, x, .68, z + .055, '#2f7a45'); k.ball(.035, x, .56, z + .105, '#e8412f', 1, 1, 1, 0); };
+      K.box(.56, .92, .06, -.56, .56, z + .02, DARK); if (home) ownDoor(leaf, h, s, z); else leaf(K, -.56, z + .045);
       K.box(.72, .07, .34, -.56, .1, z + .2, '#6a6a72'); K.box(.74, .05, .32, -.56, .15, z + .2, SNOW);
       K.box(.98, .8, .05, .38, .78, z + .012, '#f3e9d8'); K.box(1.06, .07, .16, .38, .36, z + .07, SNOW);
-      const wm = K.m.clone().multiply(M4().makeTranslation(.38, .79, z + .045)), c = id % 4; plate(win, wm, .86, .68, c / 4, 0, (c + 1) / 4, 1, id);
+      const wm = K.m.clone().multiply(M4().makeTranslation(.38, .79, z + .045)), c = home ? 4 : id % 4; plate(win, wm, .86, .68, c / 5, 0, (c + 1) / 5, 1, id);
       plate(sig, K.m.clone().multiply(M4().makeTranslation(0, 1.66, z + .03)), .66, .66, (id % 4) / 4, 1 - (Math.floor(id / 4) + 1) / 4, (id % 4 + 1) / 4, 1 - Math.floor(id / 4) / 4, id);
       // two candy canes by the step
       for (const sd of [-1, 1]) { const X = -.56 + sd * .5, Z = z + .34; for (let i = 0; i < 6; i++) K.cyl(.035, .035, .1, X, .1 + i * .1, Z, i % 2 ? '#d8322c' : '#fbf3ea', 7); for (let i = 0; i < 5; i++) { const a = i / 4 * Math.PI; K.ball(.04, X + (1 - Math.cos(a)) * .08 * -sd, .68 + Math.sin(a) * .09, Z, i % 2 ? '#d8322c' : '#fbf3ea', 1, 1, 1, 1); } }
@@ -651,8 +706,8 @@ const VIEW = await (async () => {
     const m = new THREE.Mesh(K.geo(), propMat()); m.castShadow = m.receiveShadow = true; scene.add(m);
     const mk = (B, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.u, 2)); g.setAttribute('aH', new THREE.Float32BufferAttribute(B.h, 1)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.p.map((_, i) => (i % 3 === 2 ? 1 : 0)), 3)); g.setIndex(B.i); const o = new THREE.Mesh(g, mat); scene.add(o); return o; };
     // windows: r = light through the panes, g = the family and their little tree, only there once they are home
-    const wt = atlas(4, 4, 160, (g, i, n) => { const H = n; g.fillStyle = '#000'; g.fillRect(0, 0, n, H); const q = g.createRadialGradient(n * .62, H * .45, 8, n * .5, H * .5, n * .75); q.addColorStop(0, '#f00'); q.addColorStop(1, '#8a0000'); g.fillStyle = q; g.fillRect(6, 6, n - 12, H - 12);
-      g.globalCompositeOperation = 'lighter'; g.fillStyle = '#0f0'; const man = (x, s) => { g.beginPath(); g.arc(x, H - 74 * s, 15 * s, 0, 7); g.fill(); g.beginPath(); g.ellipse(x, H - 18 * s, 25 * s, 42 * s, 0, 0, 7); g.fill(); }; const tx = i % 2 ? 126 : 34; g.beginPath(); g.moveTo(tx, H - 128); g.lineTo(tx + 32, H - 8); g.lineTo(tx - 32, H - 8); g.fill(); if (i === 0) { man(80, 1.1); man(126, .8); } else if (i === 1) { man(32, .75); man(76, 1.15); } else if (i === 2) { man(78, .72); man(112, 1.2); man(142, .6); } else { man(26, 1.1); man(62, .65); man(90, .9); }
+    const wt = atlas(5, 5, 160, (g, i, n) => { const H = n; g.fillStyle = '#000'; g.fillRect(0, 0, n, H); const q = g.createRadialGradient(n * .62, H * .45, 8, n * .5, H * .5, n * .75); q.addColorStop(0, '#f00'); q.addColorStop(1, '#8a0000'); g.fillStyle = q; g.fillRect(6, 6, n - 12, H - 12);
+      g.globalCompositeOperation = 'lighter'; g.fillStyle = '#0f0'; const man = (x, s) => { g.beginPath(); g.arc(x, H - 74 * s, 15 * s, 0, 7); g.fill(); g.beginPath(); g.ellipse(x, H - 18 * s, 25 * s, 42 * s, 0, 0, 7); g.fill(); }; const tx = i % 2 ? 126 : 34; g.beginPath(); g.moveTo(tx, H - 128); g.lineTo(tx + 32, H - 8); g.lineTo(tx - 32, H - 8); g.fill(); if (i === 0) { man(80, 1.1); man(126, .8); } else if (i === 1) { man(32, .75); man(76, 1.15); } else if (i === 2) { man(78, .72); man(112, 1.2); man(142, .6); } else if (i === 4) { man(98, 1.15); g.beginPath(); g.moveTo(78, H - 92); g.lineTo(118, H - 92); g.lineTo(104, H - 146); g.fill(); } else { man(26, 1.1); man(62, .65); man(90, .9); }
       g.globalCompositeOperation = 'source-over'; g.fillStyle = '#00f'; g.fillRect(n / 2 - 4, 0, 8, H); g.fillRect(0, H * .48, n, 7); g.fillRect(0, 0, n, 6); g.fillRect(0, H - 6, n, 6); g.fillRect(0, 0, 6, H); g.fillRect(n - 6, 0, 6, H); });
     wt.colorSpace = THREE.NoColorSpace; const wm = new THREE.MeshBasicNodeMaterial({ fog: false }), t = texture(wt, uv()), aH = attribute('aH', 'float'), lit = varying(uLIT.element(int(aH.add(.5)))), fam = varying(uFAM.element(int(aH.add(.5))));
     wm.colorNode = mix(vec3(.012, .02, .05).add(vec3(.035, .055, .11).mul(uv().y)), vec3(1.9, 1.05, .38).mul(t.r.mul(1.15)).mul(float(1).sub(t.g.mul(fam).mul(.86))), lit).mul(float(1).sub(t.b)).add(vec3(.12, .1, .09).mul(lit.mul(1.2).add(.6)).mul(t.b)); mk(win, wm);
@@ -665,7 +720,7 @@ const VIEW = await (async () => {
     const place = (i, k) => { const v = HV[i], s = v.s; for (const sd of [0, 1]) { const x = v.h.x + (.38 + (sd ? .47 : -.47)) * s, ang = lerp(-2.85, 0, k); e0.set(0, sd ? Math.PI - ang : ang, 0); mt.compose(V3(x, .79 * s, v.h.z + (.875 + .075) * s), q0.setFromEuler(e0), V3(s, s, s)); IM.setMatrixAt(i * 2 + sd, mt); } IM.instanceMatrix.needsUpdate = true; };
     const mound = (i, k) => { const v = HV[i]; mt.compose(V3(v.h.x - .1, -.1, v.h.z + 1.15), q0.identity(), V3(1, 1, 1).multiplyScalar(Math.max(.001, k))); MD.setMatrixAt(i, mt); MD.instanceMatrix.needsUpdate = true; };
     HV.forEach((_, i) => { place(i, 0); mound(i, 0); });
-    upd.push(dt => { HV.forEach((v, i) => { const h = S.houses[i], shut = h.st === 'out' || h.st === 'dark' ? 1 : 0, pile = h.st === 'out' ? 1 : 0; if (Math.abs(sv[i] - shut) > .002) { sv[i] = damp(sv[i], shut, 5, dt); place(i, sv[i]); } if (Math.abs(mv[i] - pile) > .002) { mv[i] = damp(mv[i], pile, 7, dt); mound(i, mv[i]); } }); });
+    upd.push(dt => { HV.forEach((v, i) => { const h = S.houses[i], was = undone(i), shut = !was && (h.st === 'out' || h.st === 'dark') ? 1 : 0, pile = !was && h.st === 'out' ? 1 : 0; if (Math.abs(sv[i] - shut) > .002) { sv[i] = damp(sv[i], shut, 5, dt); place(i, sv[i]); } if (Math.abs(mv[i] - pile) > .002) { mv[i] = damp(mv[i], pile, 7, dt); mound(i, mv[i]); } }); });
   }
 
   // church, the big tree, the forest
@@ -690,7 +745,7 @@ const VIEW = await (async () => {
     const hand = (w, l, d) => { const k = new Kit(); k.box(w, l, .04, 0, l / 2 - .06, 0, '#231610'); const o = new THREE.Mesh(k.geo(), propMat()); o.position.set(x, 3.55, z + d); scene.add(o); return o; }, hh = hand(.1, .46, 1.07), mh = hand(.065, .66, 1.1);
     const bk = new Kit(); bk.cyl(.16, .2, .16, 0, -.12, 0, '#d9a441', 12, 0, 0, .12); bk.cyl(.2, .44, .5, 0, -.42, 0, '#d9a441', 14, 0, 0, .12); bk.ring(.44, .045, 0, -.67, 0, '#b8842c', Math.PI / 2, .1); bk.ball(.1, 0, -.74, 0, '#6b4a1c'); const bell = new THREE.Mesh(bk.geo(), propMat()); bell.position.set(x, 5.98, z); bell.castShadow = true; scene.add(bell); let sw = 0;
     V.ring = () => { sw = 1; };
-    upd.push(dt => { const mins = S.phase === 'night' || S.phase === 'between' ? S.clock * 180 : S.phase === 'opening' ? 0 : S.phase === 'title' ? 165 : 600, t = 9 * 60 + mins; mh.rotation.z = damp(mh.rotation.z, -(t % 60) / 60 * TAU - Math.floor(t / 60) * TAU, 8, dt); hh.rotation.z = -(t / 720) * TAU; sw = Math.max(0, sw - dt * .16); bell.rotation.z = Math.sin(tm * 3.4) * .62 * sw * (Opt.calm ? .3 : 1); });
+    upd.push(dt => { const mins = S.phase === 'night' || S.phase === 'between' ? S.clock * 180 : S.phase === 'opening' ? 0 : S.phase === 'title' ? 165 : S.phase === 'finale' ? 600 * (1 - Math.min(1, bk / 8)) : 600, t = 9 * 60 + mins; mh.rotation.z = damp(mh.rotation.z, -(t % 60) / 60 * TAU - Math.floor(t / 60) * TAU, 8, dt); hh.rotation.z = -(t / 720) * TAU; sw = Math.max(0, sw - dt * .16); bell.rotation.z = Math.sin(tm * 3.4) * .62 * sw * (Opt.calm ? .3 : 1); });
   }
 
   // a sleigh far away over the hills, on the title screen and at the end
@@ -699,7 +754,7 @@ const VIEW = await (async () => {
     for (let i = 0; i < 4; i++) { const x = 250 + i * 125, y = 84 - i * 9 + (i % 2) * 5; g.beginPath(); g.ellipse(x, y, 30, 12, -.12, 0, 7); g.fill(); L(8, [x + 24, y - 4], [x + 38, y - 26]); g.beginPath(); g.ellipse(x + 46, y - 30, 13, 7, .25, 0, 7); g.fill(); L(3, [x + 38, y - 36], [x + 30, y - 54], [x + 20, y - 58]); L(3, [x + 32, y - 48], [x + 40, y - 60]); L(3, [x + 41, y - 36], [x + 44, y - 54]); L(5, [x + 22, y + 6], [x + 42, y + 20], [x + 36, y + 32]); L(5, [x + 14, y + 8], [x + 30, y + 28]); L(5, [x - 22, y + 6], [x - 38, y + 24], [x - 52, y + 24]); L(5, [x - 16, y + 8], [x - 26, y + 30]); L(3, [x - 30, y - 6], [x - 38, y - 12]); if (i < 3) L(2, [x + 30, y - 6], [x + 98, y - 12]); }
     L(2, [160, 92], [222, 82]); g.beginPath(); g.moveTo(52, 74); g.quadraticCurveTo(60, 118, 96, 118); g.lineTo(150, 118); g.quadraticCurveTo(176, 112, 172, 84); g.quadraticCurveTo(150, 102, 128, 92); g.lineTo(96, 90); g.quadraticCurveTo(78, 88, 72, 62); g.fill(); L(5, [58, 136], [160, 136], [184, 124], [186, 110]); L(4, [92, 118], [88, 136]); L(4, [142, 118], [146, 136]); g.beginPath(); g.ellipse(86, 62, 24, 26, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(126, 74, 16, 22, 0, 0, 7); g.fill(); g.beginPath(); g.arc(128, 46, 11, 0, 7); g.fill(); L(7, [122, 38], [112, 26], [104, 30]); L(5, [136, 72], [158, 84]);
     const t = new THREE.CanvasTexture(c), m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false }); m.colorNode = vec4(mix(vec3(1.05, .74, .34), vec3(.2, .11, .24), U.day), texture(t, uv()).a.mul(.92)); const o = new THREE.Mesh(new THREE.PlaneGeometry(17, 3.5), m); o.visible = false; o.renderOrder = -2; scene.add(o);
-    let k = .3; upd.push(dt => { const on = (S.phase === 'title' || S.phase === 'end') && !Opt.calm; if (!on) { o.visible = false; k = S.phase === 'finale' ? .1 : .3; return; } k += dt / 34; if (k > 1.25) k = 0; const u = clamp(k, 0, 1); o.visible = k < 1; o.position.set(-62 + u * 124, 7 + Math.sin(u * Math.PI) * 3, -72); o.quaternion.copy(cam.quaternion); o.rotateZ(Math.cos(u * Math.PI) * .13); if (o.visible && R3() < .6) glow(o.position.x - 7.4, o.position.y - .8 + rr(-.4, .4), -71, rr(-.6, .2), rr(-.5, .1), 0, rr(1.2, 2.4), GOLD, .8, rr(.5, 1.1)); });
+    let k = .3; upd.push(dt => { const on = (S.phase === 'title' || S.phase === 'end') && !Opt.calm; if (!on) { o.visible = false; k = S.phase === 'finale' || S.phase === 'home' ? .1 : .3; return; } k += dt / 34; if (k > 1.25) k = 0; const u = clamp(k, 0, 1); o.visible = k < 1; o.position.set(-62 + u * 124, 7 + Math.sin(u * Math.PI) * 3, -72); o.quaternion.copy(cam.quaternion); o.rotateZ(Math.cos(u * Math.PI) * .13); if (o.visible && R3() < .6) glow(o.position.x - 7.4, o.position.y - .8 + rr(-.4, .4), -71, rr(-.6, .2), rr(-.5, .1), 0, rr(1.2, 2.4), GOLD, .8, rr(.5, 1.1)); });
   }
   const STAR = { on: 0, want: 0 };
   function bigTree() {
@@ -728,23 +783,28 @@ const VIEW = await (async () => {
   V.propsReset = () => { for (const p of PROPS) { scene.add(p.o); p.o.position.set(p.x, 0, p.z); p.o.rotation.set(0, p.a, 0); p.o.scale.setScalar(1); p.o.visible = true; p.st = 0; } };
 
   // ---- people ----
+  const YARN = '#f2b230', scarfOn = k => {                                // hangs from the neck, trails behind, ends in a small bell
+    k.ring(.215, .085, 0, 0, .1, YARN, Math.PI / 2); for (let i = 0; i < 6; i++) k.box(.21, .06, .19, .06 + i * .012, -.02 - i * .115, -.16 - i * .085, i === 4 ? '#f7efe0' : YARN, -.93); for (let i = 0; i < 3; i++) k.box(.19, .16, .07, -.13 - i * .012, -.13 - i * .14, .37 + i * .035, i === 2 ? '#f7efe0' : YARN, -.24); k.ball(.07, .13, -.72, -.66, '#ffd77a', 1, 1, 1, 1, 2.4); };
   function person(mat, K0) {                                             // one lamplighter: body parts share a material so the tomorrow-self is the same figure in light
     const g = new THREE.Group(), part = f => { const k = new Kit(); f(k); const m = new THREE.Mesh(k.geo(), mat); m.castShadow = !K0; g.add(m); return m; };
     const body = part(k => { k.cyl(.17, .4, .78, 0, .72, 0, '#2d4a7c', 12); k.cyl(.4, .42, .1, 0, .36, 0, '#e9eefb', 12); k.box(.05, .6, .03, 0, .72, .29, '#e9eefb', -.29); k.ring(.2, .075, 0, 1.08, 0, '#d8452f', Math.PI / 2); k.box(.13, .36, .06, -.12, .9, .27, '#d8452f', -.2, 0, .1); k.smooth(.21, 0, 1.28, .02, '#e8b48c'); k.ball(.035, 0, 1.27, .24, '#d8906a'); k.box(.035, .045, .02, -.075, 1.32, .215, '#20140f'); k.box(.035, .045, .02, .075, 1.32, .215, '#20140f'); k.cyl(.07, .245, .42, 0, 1.58, -.03, '#b8322a', 12, -.16); k.ring(.215, .06, 0, 1.4, 0, '#f3f0e6', Math.PI / 2); k.smooth(.09, 0, 1.82, -.075, '#f3f0e6'); });
     const leg = s => { const m = part(k => { k.cyl(.075, .08, .34, 0, -.15, 0, '#1d2740', 7); k.box(.15, .13, .26, 0, -.31, .05, '#4a2d1f'); }); m.position.set(s * .13, .38, 0); return m; }, l = leg(-1), r = leg(1);
     const arm = part(k => { k.cyl(.065, .075, .42, 0, -.16, 0, '#2d4a7c', 7); k.ball(.08, 0, -.4, 0, '#d8452f'); k.cyl(.025, .025, 1.7, .03, -.2, .05, '#6b4a30', 6); k.box(.03, .03, .4, .03, .62, .2, '#6b4a30'); k.box(.14, .2, .14, .03, .46, .38, '#ffc267', 0, 0, 0, 4.4); k.box(.17, .03, .17, .03, .57, .38, '#2b1d18'); k.box(.17, .03, .17, .03, .35, .38, '#2b1d18'); }); arm.position.set(.3, .98, .06); arm.rotation.x = -.3;
     const arm2 = part(k => { k.cyl(.065, .075, .42, 0, -.17, 0, '#2d4a7c', 7); k.ball(.08, 0, -.4, 0, '#d8452f'); }); arm2.position.set(-.29, .98, .04); arm2.rotation.z = -.22;
+    const tail = part(k => scarfOn(k)); tail.position.set(0, 1.08, -.1); tail.visible = false;                 // a gift from the Bell house, worn from Christmas Eve on
     const hump = part(k => { k.smooth(.34, 0, 0, 0, SNOW, 1.3, .7, 1.1); }); hump.visible = false; scene.add(g);
-    g.scale.setScalar(1.14); return { g, body, l, r, arm, arm2, hump, w: 0, pose(x, z, a, dist, moving, down, dt) {
-      this.w = damp(this.w, moving ? 1 : 0, 12, dt); const s = Math.sin(dist * 4.9) * this.w; g.position.set(x, 0, z); let d = a - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); g.rotation.order = 'YXZ'; g.rotation.y += d * (1 - Math.exp(-14 * dt)); this.l.rotation.x = s * .75; this.r.rotation.x = -s * .75; this.arm2.rotation.x = -s * .6; this.body.position.y = Math.abs(Math.cos(dist * 4.9)) * .055 * this.w; this.body.rotation.z = s * .05; this.arm.position.y = .98 + this.body.position.y; this.arm.rotation.z = Math.sin(tm * 1.6) * .03;
+    g.scale.setScalar(1.14); return { g, body, l, r, arm, arm2, hump, tail, w: 0, pose(x, z, a, dist, moving, down, dt) {
+      this.w = damp(this.w, moving ? 1 : 0, 12, dt); const s = Math.sin(dist * 4.9) * this.w; g.position.set(x, 0, z); let d = a - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); g.rotation.order = 'YXZ'; g.rotation.y += d * (1 - Math.exp(-14 * dt)); this.l.rotation.x = s * .75; this.r.rotation.x = -s * .75; this.arm2.rotation.x = -s * .6; this.body.position.y = Math.abs(Math.cos(dist * 4.9)) * .055 * this.w; this.body.rotation.z = s * .05; this.arm.position.y = .98 + this.body.position.y; this.arm.rotation.z = Math.sin(tm * 1.6) * .03; this.tail.position.y = 1.08 + this.body.position.y; this.tail.rotation.set(this.w * (.34 + Math.sin(dist * 4.9 * 2) * .07) + Math.sin(tm * 1.3) * .03, 0, s * .16 + Math.sin(tm * .9) * .04);
       const k = this.k = damp(this.k || 0, down > .35 ? 1 : 0, down > .35 ? 16 : 7, dt); g.rotation.x = -1.35 * k; g.position.y = .2 * k; this.hump.visible = k > .02; this.hump.position.set(0, .62, .3 * k); this.hump.scale.setScalar(Math.max(.01, k)); if (k > .3) { this.l.rotation.x = Math.sin(tm * 9) * .5 * k; this.r.rotation.x = -Math.sin(tm * 9) * .5 * k; } } };
   }
   const ghostMat = () => { const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false }), a = uniform(1), rim = pow(float(1).sub(abs(dot(normalize(normalView), normalize(positionView.negate())))), 1.4), e = attribute('aE', 'vec3'); m.colorNode = vec4(mix(vec3(.5, .78, 1), vec3(1, 1, 1), rim.mul(.7)).add(vec3(.9, .8, .5).mul(e.x.mul(.2))), rim.mul(.62).add(.3).add(e.x.mul(.1)).mul(a)); m.userData.a = a; return m; };
   let you, xray; const GH = [];
-  const youMat = propMat({ transparent: true }); { const a = uniform(1), rim = pow(float(1).sub(abs(dot(normalize(normalView), normalize(positionView.negate())))), 1.4); youMat.emissiveNode = youMat.emissiveNode.add(attribute('color', 'vec3').mul(.16)).mul(a.mul(.75).add(.25)).add(mix(vec3(.05, .24, .8), vec3(.5, .85, 1.2), rim).mul(float(1).sub(a))); youMat.opacityNode = mix(rim.mul(.45).add(.5), float(1), a); youMat.userData.a = a; }
+  const youMat = propMat({ transparent: true }); { const a = uniform(1), rim = pow(float(1).sub(abs(dot(normalize(normalView), normalize(positionView.negate())))), 1.4); youMat.emissiveNode = youMat.emissiveNode.add(attribute('color', 'vec3').mul(.16)).mul(a.mul(.75).add(.25)).add(mix(vec3(.05, .24, .8), vec3(.5, .85, 1.2), rim).mul(float(1).sub(a))); const o = uniform(1); youMat.opacityNode = mix(rim.mul(.45).add(.5), float(1), a).mul(o); youMat.userData.a = a; youMat.userData.o = o; }
+  const doorMat = propMat({ transparent: true }), doorO = uniform(0); doorMat.opacityNode = doorO;
   function people() {
-    you = person(youMat); xray = new THREE.Group(); const xm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, color: 0xffb95e, opacity: .55 }); xm.depthFunc = THREE.GreaterDepth; xm.depthNode = TSL.viewZToPerspectiveDepth(positionView.z.add(1.4), TSL.cameraNear, TSL.cameraFar); for (const c of [you.body, you.l, you.r, you.arm2]) { const m = new THREE.Mesh(c.geometry, xm); m.renderOrder = 6; c.add(m); }
-    V.watcher = person(propMat()); V.watcher.g.visible = false;
+    you = person(youMat); xray = new THREE.Group(); const xm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, color: 0xffb95e, opacity: .55 }); xm.depthFunc = THREE.GreaterDepth; xm.depthNode = TSL.viewZToPerspectiveDepth(positionView.z.add(1.4), TSL.cameraNear, TSL.cameraFar); for (const c of [you.body, you.l, you.r, you.arm2]) { const m = new THREE.Mesh(c.geometry, xm); m.renderOrder = 6; c.add(m); } you.seen = xm;
+    V.watcher = person(doorMat);
+    { const [x, , z] = HV[0].light, k = new Kit(), X = x + .24; k.ring(.1, .06, X, 1.28, z, YARN, Math.PI / 2); for (const sd of [-1, 1]) for (let i = 0; i < (sd < 0 ? 5 : 4); i++) k.box(.17, .19, .05, X + sd * (.07 + i * .012), 1.15 - i * .17, z + .09, i === 3 ? '#f7efe0' : YARN, 0, 0, sd * .06); k.ball(.065, X - .13, .33, z + .1, '#ffd77a', 1, 1, 1, 1, 2.4); const m = new THREE.Mesh(k.geo(), propMat()); m.castShadow = true; scene.add(m); upd.push(() => { m.visible = S.night === 3 && S.phase === 'night' && !S.scarf; }); V.peg = [X, 1.1, z]; }   // Christmas Eve: it is waiting on the post
     // families: tiny travellers who follow the light
     const k = new Kit(); k.cyl(.12, .27, .62, 0, .42, 0, '#ffffff', 9); k.smooth(.15, 0, .84, 0, '#ffffff'); k.cyl(.03, .17, .24, 0, 1.02, 0, '#ffffff', 9); const m = propMat(), ic = attribute('iC', 'vec3'); m.colorNode = ic.mul(positionGeometry.y.greaterThan(.72).select(positionGeometry.y.greaterThan(.94).select(vec3(1.2, .7, .5), vec3(1.5, 1.25, 1)), vec3(1, 1, 1))); m.emissiveNode = ic.mul(warmCol(varying(warmAt(positionWorld, normalWorld)))).add(ic.mul(.12));
     const N = 64, g = k.geo(), cols = ['#a8432f', '#3f6a9a', '#c79a3e', '#4d7a56', '#8d4f7c', '#b8b2a4'], ca = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const c = C(cols[(i * 5 + (i >> 2)) % 6]); ca.set([c.r, c.g, c.b], i * 3); } g.setAttribute('iC', new THREE.InstancedBufferAttribute(ca, 3)); const IM = new THREE.InstancedMesh(g, m, N); IM.castShadow = true; IM.frustumCulled = false; scene.add(IM); const mt = M4(), q = new THREE.Quaternion(), up = V3(0, 1, 0), z0 = M4().makeScale(0, 0, 0); for (let i = 0; i < N; i++) IM.setMatrixAt(i, z0);
@@ -839,12 +899,15 @@ const VIEW = await (async () => {
     const P = S.player, f = V.look || P; let d = fit.d, pitch = PITCH, yaw = 0, x = 0, y = 0, z = fit.cz;
     const wide = clamp(innerWidth / innerHeight, .5, 2);
     if (shot === 'title') { d = wide < 1 ? 34 : 27; pitch = .2; yaw = -.3 + Math.sin(tm * .05) * .06 * U.calm.value; x = wide < 1 ? -1 : -5.4; y = wide < 1 ? 4 : 3.5; z = -3; }
-    else if (shot === 'opening') { d = wide < 1 ? 27 : 19; pitch = .62; x = 2.6; z = -3.6; yaw = -.08; }
+    else if (shot === 'opening') {                                         // the same frame twice: at the start, and when the nine steps lead back to it. A narrow screen slides along with whoever walks, and rests on the door
+      d = wide < 1 ? 27 : 19; pitch = .62; z = -3.6; yaw = -.08; const half = d * Math.tan(FOV / 2 * Math.PI / 180) * cam.aspect, g = S.ghosts[0], to = S.phase === 'opening' ? (g && !g.done ? g.x : 9) : S.meet < 0 ? P.x : 9; x = half >= 7 ? 2.6 : clamp(to, Math.min(2.6, half - 3.2), Math.max(2.6, 9.8 - half));
+    }
+    else if (shot === 'home') { const s = clamp(P.x / 7.35, -1, 1); d = wide < 1 ? 27 : 19; pitch = .62; yaw = -.08; x = P.x - (wide < 1 ? 1.6 : 4.75) * s; z = clamp(P.z + 1.2, -3.9, 8.6); }
     else if (shot === 'end') { d = wide < 1 ? 38 : 26 + 4 * Math.cos(Math.min(tm - endAt, 30) * .1) * U.calm.value; pitch = .22; yaw = .2 - Math.min(tm - endAt, 40) * .006 * U.calm.value; x = 1; y = 3.6; z = -4; }
     else if (fit.tall) { const m = Math.max(0, 18.1 - fit.half); x = clamp(f.x, -m, m); }
     if (shot === 'play' && !fit.tall && !Opt.calm) { x = P.x * .022; z += P.z * .012; }
     gt.set(x, y, z); gp.set(x + Math.sin(yaw) * Math.cos(pitch) * d, y + Math.sin(pitch) * d, z + Math.cos(yaw) * Math.cos(pitch) * d);
-    if (first || Opt.calm && shot !== 'play') { cp.copy(gp); ct.copy(gt); first = false; } else { const k = 1 - Math.exp(-dt * (shot === 'play' ? 3.2 : 1.5)); cp.lerp(gp, k); ct.lerp(gt, k); }
+    if (first || Opt.calm && shot !== 'play') { cp.copy(gp); ct.copy(gt); first = false; } else { const k = 1 - Math.exp(-dt * (shot === 'play' ? 3.2 : shot === 'home' ? 2 : 1.5)); cp.lerp(gp, k); ct.lerp(gt, k); }
     cam.position.copy(cp); if (shake > .001 && !Opt.calm) { shake *= Math.exp(-dt * 5); cam.position.x += Math.sin(tm * 53) * shake * .22; cam.position.y += Math.sin(tm * 47 + 1) * shake * .16; }
     cam.lookAt(ct); cam.updateMatrixWorld(); const e = cam.matrixWorld.elements; U.cr.value.set(e[0], e[1], e[2]); U.cu.value.set(e[4], e[5], e[6]);
   }
@@ -858,10 +921,10 @@ const VIEW = await (async () => {
     mw = MOOD[st] || mw; if (!S.did.shown || st === 'title' || st === 'opening') snap = S.did.shown = true;
     if (preview) return;
     shot = st === 'title' || st === 'opening' || st === 'end' ? st : 'play'; if (st === 'opening' || (st === 'night1' && Opt.calm)) first = true; if (st === 'end') endAt = tm;
-    U.ice.value = st === 'title' || st === 'opening' || st === 'night1' ? 0 : 1; STAR.want = st === 'end' ? 1 : 0; if (st === 'end') STAR.want = 1; if (st === 'title' || st === 'opening') { STAR.on = 0; }
+    U.ice.value = st === 'title' || st === 'opening' || st === 'night1' ? 0 : 1; iceW = U.ice.value; backAt = -99; STAR.want = st === 'end' ? 1 : 0; if (st === 'end') STAR.want = 1; if (st === 'title' || st === 'opening') { STAR.on = 0; }
     if (st !== 'end') { V.famClear(); V.propsReset(); if (st !== 'finale') TR.clear(); for (const b of BP) if (b.d) freeBall(b); V.propsReset(); }
-    HV.forEach((v, i) => { v.home = S.isLit(S.houses[i]); });
-    V.watcher.g.visible = st === 'finale' || st === 'end'; if (st === 'title' || st === 'opening' || st === 'night1') dress();
+    HV.forEach((v, i) => { v.home = S.isLit(S.houses[i]) && (i > 0 || st === 'end'); });                   // one house has a light and nobody in it
+    if (st === 'title' || st === 'opening' || st === 'night1') dress();
   };
   function dress() { for (let i = 0; i < 46; i++) { const x = rr(-16, 16), z = rr(-5, 10); for (let k = 0; k < 14; k++) TR.press(x + k * .5 * Math.cos(i), z + k * .5 * Math.sin(i), .16, 16, 5); } }   // old, half-buried tracks: people live here
   V.on = e => {
@@ -869,15 +932,18 @@ const VIEW = await (async () => {
       case 'foot': TR.press(e.x + Math.cos(e.a) * (e.side ? .13 : -.13), e.z - Math.sin(e.a) * (e.side ? .13 : -.13), .17, 62, 18); if (!Opt.calm) puff(e.x, .08, e.z, 0, .4, .1, .45, [.88, .93, 1], .28, .3); break;
       case 'gstep': TR.press(e.x, e.z, .16, 40, 10); for (let i = 0; i < 4; i++) glow(e.x + rr(-.2, .2), rr(.1, .5), e.z + rr(-.2, .2), rr(-.3, .3), rr(.4, 1.1), rr(-.3, .3), rr(.6, 1.1), PALE, .5, rr(.18, .34), 0, 1); break;
       case 'gone': for (let i = 0; i < 26; i++) glow(e.x + rr(-.25, .25), rr(.2, 1.7), e.z, rr(-.8, .8), rr(.4, 1.6), rr(-.5, .5), rr(.8, 1.6), PALE, .7, rr(.16, .4), 0, 1.3); break;
-      case 'lit': { const [x, y, z] = HV[e.h.id].light; for (let i = 0; i < 30; i++) { const a = rr(0, TAU), v = rr(.6, 2.6); glow(x, y, z, Math.cos(a) * v, rr(-.2, 2.2), Math.sin(a) * v, rr(.7, 1.5), GOLD, .8, rr(.16, .42), -1.4, 1.5); } glow(x, y, z, 0, 0, 0, .7, GOLD, 0, 5); V.sendHome(e.h.id); break; }
-      case 'step': for (let i = 0; i < 7; i++) glow(e.x, .15, e.z, rr(-1, 1), rr(.8, 2), rr(-.7, .7), rr(.4, .8), GOLD, .5, rr(.14, .3), -2, 1); break;
+      case 'arrive': case 'lit': { const [x, y, z] = HV[e.h.id].light; for (let i = 0; i < 30; i++) { const a = rr(0, TAU), v = rr(.6, 2.6); glow(x, y, z, Math.cos(a) * v, rr(-.2, 2.2), Math.sin(a) * v, rr(.7, 1.5), GOLD, .8, rr(.16, .42), -1.4, 1.5); } glow(x, y, z, 0, 0, 0, .7, GOLD, 0, 5); if (e.h.id) V.sendHome(e.h.id); break; }
+      case 'step': if (e.d.last) { mw = MOOD[e.i < 4 ? 'night3' : e.i < 7 ? 'night2' : 'night1']; if (e.i === 4) shot = 'opening'; if (e.i === 7) iceW = 0; }
+        for (let i = 0; i < 7; i++) glow(e.x, .15, e.z, rr(-1, 1), rr(.8, 2), rr(-.7, .7), rr(.4, .8), GOLD, .5, rr(.14, .3), -2, 1); break;
       case 'swallow': for (let i = 0; i < 6; i++) puff(e.x + rr(-.5, .5), .4, e.z, rr(-1, 1), rr(1, 2), rr(-.5, 1), .7, [.7, .85, 1], .6, .7, -3, 1); break;
       case 'roll': for (let i = 0; i < 12; i++) puff(e.d.x + rr(-1, 1) * e.d.r, .2, e.d.z + rr(-.3, .8) * e.d.r, rr(-1.2, 1.2), rr(.4, 1.4), rr(-.6, .9), rr(.6, 1.1), [.88, .94, 1], .6, .9, -1, 1.5); break;
       case 'hit': shake = .8; for (let i = 0; i < 26; i++) puff(S.player.x, .6, S.player.z, rr(-2.6, 2.6), rr(1, 3.6), rr(-1.8, 1.8), rr(.6, 1.2), [.92, .96, 1], .8, rr(.4, .9), -6, 1.2); break;
-      case 'burst': { const r = e.r; for (let i = 0; i < 70; i++) { const a = rr(0, TAU), u = rr(-.2, 1), v = rr(2, 6) * (.6 + r * .4); glow(e.x, r, e.z, Math.cos(a) * v * Math.sqrt(1 - u * u * .8), u * v, Math.sin(a) * v * .8, rr(.9, 2.1), i % 3 ? GOLD : PALE, 1, rr(.2, .55), -3, 1.6); } glow(e.x, r, e.z, 0, 0, 0, .8, GOLD, 0, 7 + r * 2); for (let i = 0; i < 24; i++) puff(e.x, r * .8, e.z, rr(-2, 2), rr(.5, 3), rr(-1.5, 1.5), rr(.8, 1.4), [.92, .96, 1], .5, r * rr(.6, 1.2), -4, 1.4); if (e.d.last) for (let i = 0; i < 60; i++) { const t = i / 60; glow(lerp(e.x, TREE.x, t), lerp(.4, 5.9, t) + Math.sin(t * Math.PI) * 1.6, lerp(e.z, TREE.z + .2, t), rr(-.15, .15), rr(-.1, .2), 0, rr(.8, 1.3), GOLD, 1, rr(.3, .6), 0, 0, t * 1.6); } if (e.d.last) setTimeout(() => { STAR.want = 1; }, 1500); break; }
+      case 'burst': { if (e.d.last) { mw = MOOD.finale; shot = 'home'; iceW = 1; backAt = tm; } const r = e.r; for (let i = 0; i < 70; i++) { const a = rr(0, TAU), u = rr(-.2, 1), v = rr(2, 6) * (.6 + r * .4); glow(e.x, r, e.z, Math.cos(a) * v * Math.sqrt(1 - u * u * .8), u * v, Math.sin(a) * v * .8, rr(.9, 2.1), i % 3 ? GOLD : PALE, 1, rr(.2, .55), -3, 1.6); } glow(e.x, r, e.z, 0, 0, 0, .8, GOLD, 0, 7 + r * 2); for (let i = 0; i < 24; i++) puff(e.x, r * .8, e.z, rr(-2, 2), rr(.5, 3), rr(-1.5, 1.5), rr(.8, 1.4), [.92, .96, 1], .5, r * rr(.6, 1.2), -4, 1.4); if (e.d.last) for (let i = 0; i < 60; i++) { const t = i / 60; glow(lerp(e.x, TREE.x, t), lerp(.4, 5.9, t) + Math.sin(t * Math.PI) * 1.6, lerp(e.z, TREE.z + .2, t), rr(-.15, .15), rr(-.1, .2), 0, rr(.8, 1.3), GOLD, 1, rr(.3, .6), 0, 0, t * 1.6); } if (e.d.last) setTimeout(() => { STAR.want = 1; }, 1500); break; }
       case 'crash': { shake = 1.1; HV[e.h.id].home = false; HV[e.h.id].fam = null; const h = e.h.def; for (let i = 0; i < 60; i++) puff(e.x + rr(-.6, .6), rr(.1, 1.2), e.z - .4, rr(-3.6, 3.6), rr(1, 5), rr(-1, 3), rr(.8, 1.7), [.9, .95, 1], .85, rr(.5, 1.5) * e.r, -7, 1.1); for (let i = 0; i < 12; i++) puff(h.x + rr(-1, 1), 2.2, h.z + rr(-.5, .9), rr(-.5, .5), rr(-.5, .5), rr(.2, 1.4), rr(.7, 1.1), [.92, .96, 1], .7, .7, -8, .5); break; }
       case 'missed': { const [x, y, z] = HV[e.h.id].light; for (let i = 0; i < 8; i++) puff(x, y, z, rr(-.2, .2), rr(.3, .9), 0, 1.4, [.5, .55, .7], .5, .5, 0, 1); break; }
       case 'midnight': V.ring(); break;
+      case 'scarf': for (let i = 0; i < 26; i++) { const t = i / 26, [x, y, z] = V.peg; glow(lerp(x, S.player.x, t) + rr(-.1, .1), y + Math.sin(t * Math.PI) * .5, lerp(z, S.player.z, t), rr(-.2, .2), rr(-.1, .3), rr(-.1, .1), rr(.5, .9), GOLD, .8, rr(.14, .32), 0, 1, t * .3); } break;
+      case 'inside': { HV[0].home = true; const v = HV[0].h; for (let i = 0; i < 40; i++) glow(v.x + rr(-1, 1), rr(.4, 2.4), v.z + rr(.8, 1.3), rr(-.7, .7), rr(.4, 1.9), rr(0, .9), rr(1.2, 2.4), GOLD, .8, rr(.16, .42), -.2, .8); break; }
       case 'end': break;
     }
   };
@@ -886,7 +952,7 @@ const VIEW = await (async () => {
   function house(dt) {
     const T = S.phase === 'title'; smokeT += dt; const smoke = smokeT > .42; if (smoke) smokeT = 0;
     HV.forEach((v, i) => {
-      const h = S.houses[i], on = T ? [1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1][i] : S.isLit(h) ? 1 : 0; LIT[i] = damp(LIT[i], on * (h.st === 'loan' ? .8 + Math.sin(tm * 2.1 + i) * .1 * U.calm.value : 1), on ? 5 : 9, dt); FAM[i] = damp(FAM[i], on && (T || v.home) ? 1 : 0, 2.5, dt);
+      const h = S.houses[i], on = T ? [1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1][i] : S.isLit(h) && shown(i) ? 1 : 0; LIT[i] = damp(LIT[i], on * (h.st === 'loan' ? .8 + Math.sin(tm * 2.1 + i) * .1 * U.calm.value : 1), on ? 5 : S.back ? 3.5 : 9, dt); FAM[i] = damp(FAM[i], on && (T ? i : v.home) ? 1 : 0, S.back ? 4 : 2.5, dt);
       const [x, y, z] = v.light; LP[i].set(x, y - .1, z + .14, LIT[i] * (1.75 - U.day.value * .9)); const tomo = !T && HUD.live && h.st === 'later' && h.def.n === S.night + 1 && !h.def.late;
       v.wick = damp(v.wick || 0, tomo ? .34 + Math.sin(tm * 3.1 + i * 2) * .05 * U.calm.value : 0, 3, dt); if (v.wick > .02 && LIT[i] < .05) V.halo.array.set([v.h.x + .38, .72, v.h.z + 1.05, v.wick], i * 4); else V.halo.array.set([x, y, z + .1, LIT[i] * (1 - U.day.value * .5)], i * 4);   // a candle in the window: tomorrow's house
       if (smoke && FAM[i] > .6 && R3() < .75) puff(v.chim.x, v.chim.y + .1, v.chim.z, rr(.1, .3), rr(.5, .8), -.1, 2.6, [.55, .6, .74], .3, rr(.35, .5), 0, .35);
@@ -894,19 +960,21 @@ const VIEW = await (async () => {
     V.halo.needsUpdate = true;
   }
   function actors(dt) {
-    const P = S.player, pl = S.phase === 'finale' || S.phase === 'end', fin = pl ? S.debts[S.debts.length - 1] : null; let a = P.a; const q = S.ghosts[0];
+    const P = S.player, W = S.other, D = youMat.userData, fin = S.phase === 'finale' ? S.debts[S.debts.length - 1] : null; let a = P.a; const q = S.ghosts[0]; bk = damp(bk, S.back, 2.2, dt); U.ice.value = damp(U.ice.value, iceW, 1.6, dt);
     if (S.phase === 'opening' && q) a = Math.atan2(q.x - P.x, q.z - P.z); if (S.draw && S.draw.pts.length > 3) { const p = S.draw.pts[3]; a = Math.atan2(p.x - P.x, p.z - P.z); }
-    you.g.visible = S.phase !== 'title'; you.pose(P.x, P.z, a, P.step, P.moving, P.down, dt); youMat.userData.a.value = damp(youMat.userData.a.value, fin ? clamp(1 - (fin.next - 1) / 9, .06, 1) : 1, 4, dt);
-    LP[17].set(P.x + Math.sin(P.a) * .5, 1.5, P.z + Math.cos(P.a) * .5 + .15, you.g.visible ? .5 : 0); V.halo.array.set([P.x + Math.cos(P.a) * .33 + Math.sin(P.a) * .3, 1.38, P.z - Math.sin(P.a) * .33 + Math.cos(P.a) * .3, you.g.visible && P.down <= 0 ? .42 : 0], 17 * 4);
-    if (V.watcher.g.visible) V.watcher.pose(DOOR.x, DOOR.z, Math.atan2(P.x - DOOR.x, P.z - DOOR.z), 0, false, 0, dt);
-    for (const g of S.ghosts) if (!GH.some(o => o.src === g)) { let o = GH.find(o => !o.src); if (!o) { const m = ghostMat(); o = person(m, true); o.mat = m; GH.push(o); } o.src = g; o.k = 0; o.fade = 0; }
-    for (const o of GH) { const g = o.src; if (!g) { o.g.visible = false; continue; } if (!S.ghosts.includes(g)) { o.src = null; o.g.visible = false; continue; } const run = g.s > 0 && g.s < g.pts.length - 1; o.g.visible = true; o.fade = damp(o.fade, g.open && g.s > g.pts.length + 1.2 ? 0 : 1, 3, dt); o.mat.userData.a.value = o.fade; o.pose(g.x, g.z, Math.atan2(g.dx, g.dz), Math.max(0, g.s) * .55, run, 0, dt); if (run && !Opt.calm && R3() < .7) glow(g.x + rr(-.2, .2), rr(.3, 1.6), g.z, 0, rr(0, .3), 0, rr(.5, .9), PALE, 0, rr(.3, .6)); }
+    D.o.value = damp(D.o.value, S.gone || S.inside ? 0 : 1, S.inside ? 14 : 3, dt); you.g.visible = S.phase !== 'title' && D.o.value > .02; you.tail.visible = S.scarf; you.pose(P.x, P.z, a, P.step, P.moving, P.down, dt); you.g.scale.setScalar(1.14 * (S.inT < 0 ? 1 : 1 - .5 * sstep(.25, 1, S.inT))); D.a.value = damp(D.a.value, fin && fin.st !== 'paid' ? clamp(1 - (fin.next - 1) / 9, .06, 1) : 1, 4, dt); you.seen.opacity = .55 * D.a.value * D.a.value * D.o.value;
+    const wo = doorO.value = damp(doorO.value, S.back >= 4 ? 1 - sstep(5, 9.5, W.step) : 0, S.back ? 3 : 30, dt), at = wo > .5 ? W : P, gl = Math.abs(1 - 2 * wo) * (at === P ? D.o.value : 1) * (S.phase !== 'title' ? 1 : 0); V.watcher.g.visible = wo > .02; if (wo > .02) V.watcher.pose(W.x, W.z, W.a, W.step, W.moving, 0, dt);   // the warm pool of light belongs to whoever is solid
+    LP[17].set(at.x + Math.sin(at.a) * .5, 1.5, at.z + Math.cos(at.a) * .5 + .15, .5 * gl); V.halo.array.set([at.x + Math.cos(at.a) * .33 + Math.sin(at.a) * .3, 1.38, at.z - Math.sin(at.a) * .33 + Math.cos(at.a) * .3, P.down <= 0 ? .42 * gl : 0], 17 * 4);
+    for (const g of S.ghosts) if (!GH.some(o => o.src === g)) { let o = GH.find(o => !o.src); if (!o) { const m = ghostMat(); o = person(m, true); o.mat = m; GH.push(o); } o.src = g; o.k = 0; o.fade = 0; o.tail.visible = !!g.scarf; }
+    for (const o of GH) { const g = o.src; if (!g) { o.g.visible = false; continue; } if (!S.ghosts.includes(g)) { o.src = null; o.g.visible = false; continue; } const run = g.s > 0 && g.s < g.pts.length - 1; o.g.visible = true; o.fade = damp(o.fade, g.open && g.s > g.pts.length + 1.2 ? 0 : 1, 3, dt); o.mat.userData.a.value = o.fade; o.pose(g.x, g.z, g.open && g.done ? Math.atan2(S.player.x - g.x, S.player.z - g.z) : Math.atan2(g.dx, g.dz), Math.max(0, g.s) * (g.open ? 1.13 : .55), run, 0, dt); if (run && !Opt.calm && R3() < .7) glow(g.x + rr(-.2, .2), rr(.3, 1.6), g.z, 0, rr(0, .3), 0, rr(.5, .9), PALE, 0, rr(.3, .6)); }
   }
-  function trails() {
+  let nineA = .9;
+  function trails(dt) {
     let n = 0; const put = (p, i, num, al, k, sz) => { if (n < NP) PR.set(n++, p.x, p.z, p.h, num, al, k, sz, i % 2 ? 1 : -1); }, bs = clamp(27 / V.px, .78, 1.15);
     const heads = d => { if (!d.hd) { d.hd = true; for (let i = 0; i < d.pts.length; i++) { const a = d.pts[Math.max(0, i - 1)], b = d.pts[Math.min(d.pts.length - 1, i + 1)]; d.pts[i].h = Math.atan2(b.x - a.x, b.z - a.z); } } };
     if (S.phase !== 'title') for (const d of S.debts) { if (d.st === 'paid' || d.st === 'crash') continue; heads(d); const live = d.st !== 'owed'; if (!live && d.born === undefined) d.born = S.phase + S.night; const gh = live ? null : S.ghosts.find(g => g.debt === d);
       for (let i = 1; i <= d.n; i++) { if (!live) { if (!gh || i <= gh.s) put(d.pts[i], i, i, .5, 3, 0); continue; } const w = d.walked[i]; if (w === 2) continue; if (w) put(d.pts[i], i, i, .75, 1, 0); else put(d.pts[i], i, i, 1, 0, i === d.next ? 0 : bs); } }
+    if (S.night > 0 && (S.phase === 'night' || S.phase === 'between' || S.phase === 'dawn')) { nineA = damp(nineA, S.phase === 'dawn' || S.night === 3 && S.phase === 'between' ? .95 : .26 + S.night * .14, 1.2, dt); for (let i = 1; i < 10; i++) put(S.nine[i], i, i, nineA, 3, 0); } else nineA = .9;
     if (S.phase === 'opening' && S.ghosts[0]) { const g = S.ghosts[0]; for (let i = 1; i < g.pts.length && i <= g.s; i++) { const p = g.pts[i], q = g.pts[i - 1]; p.h = Math.atan2(p.x - q.x, p.z - q.z); put(p, i, i, .9, 0, 0); } }
     const D = S.draw; V.pre.visible = !!(D && D.n); if (D && D.pts.length > 1) { V.lineSet(D.pts); if (D.n > 2) { const q = resample(D.pts, D.n); for (let i = 1; i < q.length; i++) { q[i].h = Math.atan2(q[i].x - q[i - 1].x, q[i].z - q[i - 1].z); put(q[i], i, i, .95, 2, i % 5 === 0 || i === D.n ? bs * 1.05 : 0); } } const r = ballBase(D.mass); V.pre.scale.setScalar(r); V.pre.position.set(S.player.x, r * .9, S.player.z); } else V.lineSet([]);
     PR.done(n);
@@ -921,7 +989,7 @@ const VIEW = await (async () => {
   V.info = () => `${low ? 'low' : 'high'} x${ren.getPixelRatio().toFixed(2)} ${ren.info.render.drawCalls} draws`;
 
   V.frame = (dt, raw) => {
-    tm += dt; U.t.value = tm; U.calm.value = Opt.calm ? 0 : 1; moods(raw); house(dt); actors(dt); balls(dt); trails(); for (const f of upd) f(dt); TR.fill(dt); if (TR.dirty) { TR.tex.needsUpdate = true; TR.dirty = false; }
+    tm += dt; U.t.value = tm; U.calm.value = Opt.calm ? 0 : 1; moods(raw); house(dt); actors(dt); balls(dt); trails(dt); for (const f of upd) f(dt); TR.fill(dt); if (TR.dirty) { TR.tex.needsUpdate = true; TR.dirty = false; }
     camera(raw); adapt(raw); if (!low && (fr++ & 1)) sun.shadow.needsUpdate = true; ren.render(scene, cam);
   };
   V.init = async () => {
@@ -953,9 +1021,9 @@ const HUD = (() => {
   function chips() {
     const N = S.night, L = S.houses.filter(h => h.def.n === N && N > 0), dawn = S.phase === 'dawn', D = dawn ? S.houses.filter(h => S.debts.some(d => d.h === h)) : L;
     const sig = S.phase + N + D.map(h => h.id + h.st).join() + S.owedSteps(); if (sig === chipSig) return; chipSig = sig;
-    set($('gname'), S.phase === 'dawn' ? 'Christmas morning' : S.phase === 'finale' ? 'One walk left' : DATES[N] || 'December 22');
+    set($('gname'), S.phase === 'dawn' ? 'Christmas morning' : S.phase === 'finale' || S.phase === 'home' ? 'December 25' : DATES[N] || 'December 22');
     const say = { open: 'dark, needs light', lit: 'lit', loan: 'lit, on loan', dark: 'dark', out: 'lantern out', later: 'on the way' };
-    $('chips').innerHTML = S.phase === 'finale' || S.phase === 'opening' ? '' : D.map(h => { const w = h.st === 'later'; return `<span class="chip ${w ? 'wait' : h.st}" role="img" aria-label="${w ? 'A family still to come' : h.def.name + ' house: ' + say[h.st]}">${w ? '…' : icon(h.def.k)}</span>`; }).join('');
+    $('chips').innerHTML = S.phase === 'finale' || S.phase === 'home' || S.phase === 'opening' ? '' : D.map(h => { const w = h.st === 'later'; return `<span class="chip ${w ? 'wait' : h.st}" role="img" aria-label="${w ? 'A family still to come' : h.def.name + ' house: ' + say[h.st]}">${w ? '…' : icon(h.def.k)}</span>`; }).join('');
     const o = S.owedSteps(), e = $('owed'); show(e, o > 0);
     if (o) { const m = Math.max(...S.debts.filter(d => d.st === 'owed').map(d => d.mass)), z = ballSize(m); e.innerHTML = `<i style="width:${z}px;height:${z}px"></i>${o} steps owed ${N === 3 ? 'in the morning' : 'tomorrow'}`; }
   }
@@ -1016,12 +1084,12 @@ const HUD = (() => {
   H.screen = id => { for (const s of document.querySelectorAll('.scr')) { const on = s.id === id; s.classList.toggle('on', on); s.inert = !on; } H.cur = id; };
   H.cap = t => { const e = $('cap'); if (t) e.textContent = t; e.classList.toggle('on', !!t); };
   let cardGo = null;
-  H.card = (h, big, tx, go) => { const c = $('card').firstElementChild.children; c[0].textContent = h; c[1].textContent = big; c[1].hidden = !big; c[2].textContent = tx; cardGo = go; H.cardT = 0; H.screen('card'); };
+  H.card = (h, big, tx, go, sk) => { const c = $('card').firstElementChild.children; c[0].textContent = h; c[1].textContent = big; c[1].hidden = !big; c[2].textContent = tx; c[3].textContent = sk || 'Click or press any key'; c[3].classList.toggle('go', !!sk); cardGo = go; H.cardT = 0; H.screen('card'); };
   H.cardDone = () => { if (!cardGo || H.cardT < .5) return false; const g = cardGo; cardGo = null; H.screen(null); g(); return true; };
   H.paint = dt => {
     if (hintT > 0) { hintT -= dt; if (hintT <= 0) H.unhint(); }
     if (cardGo) { H.cardT += dt; if (H.cardT > 9) H.cardDone(); }
-    chips(); clock(); tags();
+    chips(); clock(); tags(); show($('goal'), S.phase !== 'home' && S.phase !== 'end' && S.back < 4 && S.meet < 0);          // the last scene has nothing to count
     const dr = !!S.draw; show($('b-borrow'), !dr && S.canBorrow() && S.targets().length > 0); show($('b-no'), dr); show($('b-ok'), dr && !!S.draw.h && !INPUT.dragging);
   };
   H.muteIcon = () => { $('b-mute').innerHTML = Opt.mute ? ICON.off : ICON.on; $('b-mute').setAttribute('aria-label', Opt.mute ? 'Turn sound on' : 'Mute sound'); $('o-mute').checked = Opt.mute; };
@@ -1115,14 +1183,13 @@ const App = { mode: 'load', paused: false, speed: 1 };
     const n = S.owedSteps(), c = S.owedCount(), go = () => { S.go(st); VIEW.stage(st); SND.stage(st); A.play(); begun(st); };
     VIEW.stage(st, true); SND.stage('card');
     if (st === 'night1') { S.go(st); VIEW.stage(st); SND.stage(st); A.play(); begun(st); return; }
-    if (st === 'finale') HUD.card('One walk left', '', 'Nine steps. You have seen them before.', go);
+    if (st === 'finale') HUD.card('December 25', '', 'Nine steps.', go, 'Start walking');
     else if (st === 'dawn') HUD.card('Christmas morning', `You owe ${many(n, 'step')}, ${many(c, 'snowball')}.`, 'There is no tomorrow left to borrow from.', go);
     else HUD.card(st === 'night2' ? 'December 23' : 'Christmas Eve', n ? `You owe ${many(n, 'step')}, ${many(c, 'snowball')}.` : 'You owe nothing tonight.', n ? 'Walk your footprints in order, ahead of the ball.' : st === 'night3' ? 'The last night. Six families are coming home.' : 'Five families are coming home.', go);
   };
   const begun = st => {
     if (st === 'night1') HUD.hint(INPUT.touch ? 'Tap the snow to walk. Reach a dark house to light it.' : 'Walk to a dark house: WASD, arrows, or click the snow.', 9, 2);
-    else if (st === 'finale') HUD.hint('Walk the nine steps.', 6, 1);
-    else if (S.active().length) HUD.hint('Your borrowed steps start at number 1.', 7, 2);
+    else if (st !== 'finale' && S.active().length) HUD.hint('Your borrowed steps start at number 1.', 7, 2);
   };
   A.resume = d => { const st = S.unpack(d); if (!st) { Store.del('checkpoint'); A.toTitle(); return; } seen = {}; A.card(st); };
   A.pause = on => { if (A.mode !== 'play' && on) return; if (on === A.paused) return; A.paused = on; INPUT.clear(); if (on) { INPUT.cancel(); $('ptitle').textContent = 'Paused'; for (const i of ['p-re', 'p-quit']) $(i).hidden = false; $('p-go').textContent = 'Resume'; HUD.screen('pause'); $('p-go').focus(); } else { HUD.screen(null); if (document.activeElement) document.activeElement.blur(); } SND.duck(on); };
@@ -1136,13 +1203,13 @@ const App = { mode: 'load', paused: false, speed: 1 };
   function on(e) {
     VIEW.on(e); SND.on(e);
     switch (e.t) {
-      case 'lit': if (e.by === 'you' && once('lit')) HUD.hint('One lantern, one family home.', 3.5, 2); else if (e.by === 'ghost' && once('ghost')) HUD.hint(`That was you, tomorrow. The ${e.h.def.name} house is lit now, and its steps are waiting.`, 6, 4); break;
+      case 'lit': if (e.by === 'you' && once('lit')) HUD.hint('One lantern, one family home.', 3.5, 2); else if (e.by === 'ghost' && once('ghost')) HUD.hint(`The ${e.h.def.name} house is lit. Its ${e.h.rem} steps are waiting.`, 6, 4); break;
       case 'late': HUD.hint(`The ${e.h.def.name} family is on the road.`, 4, 2); break;
       case 'missed': HUD.hint(`Midnight. The ${e.h.def.name} family sleeps at the inn.`, 5, 3); break;
-      case 'step': if (e.i === 1 && !e.d.last && once('step')) HUD.hint('Keep going: 2, 3, 4... The ball follows the same path.', 5, 3); break;
+      case 'step': if (e.d.last && e.i === 4) SND.stage('opening'); if (e.i === 1 && !e.d.last && once('step')) HUD.hint('Keep going: 2, 3, 4... The ball follows the same path.', 5, 3); break;
       case 'swallow': if (once('swallow')) HUD.hint(`The ball took step ${e.i}. Get ahead of it to save the rest.`, 5, 4); break;
       case 'hit': HUD.hint('Bowled over. Back on your feet in a moment.', 2.4, 4); break;
-      case 'burst': if (!e.d.last) HUD.hint(once('burst') ? `Paid in full. The ${e.d.h.def.name} lantern is yours to keep.` : `${e.d.h.def.name} house: paid.`, 4, 4); break;
+      case 'burst': if (e.d.last) SND.stage('home'); else HUD.hint(once('burst') ? `Paid in full. The ${e.d.h.def.name} lantern is yours to keep.` : `${e.d.h.def.name} house: paid.`, 4, 4); break;
       case 'crash': HUD.hint(e.next ? `The ${e.h.def.name} lantern is out. ${e.next} steps roll over to ${tomorrow()}, under a bigger ball.` : `The ${e.h.def.name} lantern is out.`, 6, 5); break;
       case 'over': { const st = S.nextStage(); Store.set('checkpoint', S.pack(st)); A.card(st); break; }
       case 'end': ending(); break;
@@ -1151,18 +1218,23 @@ const App = { mode: 'load', paused: false, speed: 1 };
   function ending() {
     A.mode = 'end'; HUD.live = false; HUD.unhint(9); $('hud').classList.remove('on'); Store.del('checkpoint'); VIEW.stage('end'); SND.stage('end');
     const n = S.litCount(), T = HOUSES.length, s = S.stats, e = $('end').firstElementChild;
-    e.querySelector('h2').textContent = 'It was you, all along.';
-    e.querySelector('.e1').textContent = (n === T ? `All ${T} windows are lit. The whole village is home for Christmas.` : n >= 12 ? `${n} of ${T} windows are lit. Most of the village is home for Christmas.` : n >= 7 ? `${n} of ${T} windows are lit. The others are sleeping at the inn.` : `${n} of ${T} windows are lit. It is a quiet Christmas.`);
+    e.querySelector('h2').textContent = 'I walked it.';
+    e.querySelector('.e1').textContent = `Home for Christmas: ${n} of ${T}.`;
     e.querySelector('.st').textContent = `Walks borrowed: ${s.borrowed}. Paid back: ${s.burst}. Lanterns lost to a snowball: ${s.crash}. Times bowled over: ${s.hit}.`;
     setTimeout(() => { if (A.mode === 'end') { HUD.screen('end'); $('b-again').focus({ preventScroll: true }); } }, Opt.calm ? 1500 : 5200);
   }
   function coach(dt) {                                                   // quiet help for whoever is standing still
+    if (S.phase === 'finale' || S.phase === 'home') {                     // the last scene speaks only to someone who has stopped
+      if (S.idle < 1) seen.nine = seen.door = false;
+      if (S.phase === 'finale' && S.meet < 0 && S.idle > 8 && once('nine')) HUD.hint('Walk the nine steps.', 6, 1); else if (S.phase === 'home' && S.inT < 0 && S.idle > 15 && once('door')) HUD.hint('The door is open.', 6, 1);
+      return;
+    }
     if (S.phase !== 'night' || S.draw) { stuckT = 0; return; }
     if (S.lastFar()) { stuckT += dt; if (stuckT > .6 && once('far')) HUD.hint('The Fish house is across the stream, and the ice will not hold until tomorrow.', 5.5, 5); if (stuckT > 6.2) { stuckT = -6; HUD.hint(INPUT.touch ? 'Drag from yourself to the Fish house. Tomorrow, you will walk it.' : 'Drag from yourself to the Fish house, or press Space and steer. Tomorrow, you will walk it.', 11, 5); } }
     else if (S.night > 1 && !seen.idea && S.targets().length && S.clock > .55) { seen.idea = 1; HUD.hint('Too far? Borrow the walk.', 5, 1); }
   }
   function captions() {
-    const t = S.t; HUD.cap(t < .8 ? '' : t < 3.6 ? 'December 22' : t < 7.6 ? 'Someone is out before you.' : '');
+    const t = S.t; HUD.cap(t < .8 || t > 4.4 ? '' : 'December 22');
   }
   A.step = dt => {                                                       // fixed 1/60 s ticks; a slow machine catches up instead of slowing the game down
     if (A.mode === 'opening' || (A.mode === 'play' && !A.paused) || A.mode === 'end') {

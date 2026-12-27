@@ -26,7 +26,7 @@ Làng rộng, đêm ngắn. Nhà nào không kịp tới thì nhờ "bạn của
 
 Không ai gặp nguy hiểm. Nhà không có đèn thì gia đình ngủ lại quán trọ đầu làng, cửa sổ tối.
 
-Bản đào sâu của cốt truyện này, theo từng cảnh, nằm ở mục 8. Mục 8 là kịch bản, chưa có trong `index.html`.
+Bản đào sâu của cốt truyện này, theo từng cảnh, nằm ở mục 8. Bậc 1 của kịch bản đó đã có trong game, bậc 2 và 3 thì chưa.
 
 ## 2. Gameplay
 
@@ -76,12 +76,13 @@ Bản đào sâu của cốt truyện này, theo từng cảnh, nằm ở mục 
 
 | Đoạn | Nhà mới | Thời gian | Ghi chú |
 |---|---|---|---|
-| Mở đầu | nhà mình, do bóng mờ thắp | khoảng 8 giây | người chơi chưa điều khiển |
+| Mở đầu | nhà mình, do bóng mờ thắp | khoảng 12 giây | người chơi chưa điều khiển |
 | 22/12 | 4 | đồng hồ chạy tới 11:58 rồi chờ | nhà thứ 4 ở bên kia suối |
 | 23/12 | 5 (2 nhà về muộn) | 80 giây | cầu đầu tiên |
 | Đêm Giáng sinh | 6 (3 nhà về muộn) | 76 giây, gấp nhất | nợ đêm này hẹn rạng sáng |
 | Rạng sáng | 0 | tới khi mọi cầu lăn xong | không nợ thì bỏ qua |
-| Kết | nhà mình | không giới hạn | 9 bước của mở đầu |
+| Chín bước | nhà mình | không giới hạn | 9 bước của mở đầu, cùng nhịp 1,2 bước mỗi giây |
+| Về nhà | 0 | không giới hạn | đi đâu cũng được, bước vào cửa nhà mình thì hết |
 
 Khi không còn việc gì để làm, kim đồng hồ quay nhanh gấp 4 tới lúc gia đình tiếp theo lên đường.
 
@@ -89,7 +90,8 @@ Khi không còn việc gì để làm, kim đồng hồ quay nhanh gấp 4 tới
 
 - Đêm đầu chỉ kết thúc khi đã vay, và vay luôn làm được từ mọi chỗ, bằng mọi thiết bị.
 - Các đêm sau có đồng hồ. Cầu nào cũng lăn tới cuối đường, nên đêm nào cũng kết thúc.
-- Đoạn kết không giới hạn thời gian, quả cầu ở đó không bao giờ đuổi kịp.
+- Chín bước cuối không giới hạn thời gian, quả cầu ở đó không bao giờ đuổi kịp.
+- Đoạn về nhà cũng vậy. Đứng yên 40 giây thì nhân vật tự bước vào cửa.
 - Không trả nợ nào, hay không thắp thêm đèn nào, vẫn tới đoạn kết.
 
 ### 2.8 Điều khiển
@@ -132,7 +134,8 @@ Toàn bộ bằng Web Audio, không có file âm thanh, không dùng giai điệ
 - **Câu nhạc của đường vay:** mỗi bước ra một nốt trong thang Rê ngũ cung, tính từ vị trí bước đó trên bản đồ. Bóng mờ đi thì câu nhạc vang nhanh, xa và mờ. Đêm sau bước chân người chơi chơi lại đúng những nốt đó, gần và ấm.
 - **Quả cầu:** tiếng rền trầm, to và rõ dần khi lại gần. Vỡ thì thành chùm chuông đi lên, đâm nhà thì thành tiếng thụp nặng.
 - **Khác:** gió, tuyết lạo xạo dưới chân, chuông nhà thờ điểm nửa đêm.
-- **Đoạn kết:** 9 nốt của bóng mờ lúc mở đầu, lần này do người chơi đi ra.
+- **Chuông khăn:** từ đêm Giáng sinh, cứ hai bước chân có một tiếng chuông nhỏ. Bóng mờ nào đeo khăn cũng có tiếng này.
+- **Đoạn kết:** 9 nốt của bóng mờ lúc mở đầu, lần này do người chơi đi ra. Bước vào nhà thì vang nốt Rê mở đầu bài hát của làng.
 
 ## 4. Graphic
 
@@ -246,11 +249,11 @@ The author gave Claude Code one of their earlier games, a relaxing 3D aquarium a
 
 ## 8. Kịch bản cốt truyện bản sâu
 
-> **Trạng thái:** kịch bản, chưa làm trong `index.html`. Luật chơi, bản đồ và nhịp đêm giữ nguyên. Cốt truyện mục 1 giữ nguyên và được thêm lớp, chỉ vài dòng chữ ở 8.6 bị thay. Mục này nói hết cái kết.
+> **Trạng thái:** bậc 1 trong bảng 8.8 đã có trong `index.html`, bậc 2 và 3 chưa làm. Luật chơi, bản đồ và nhịp ba đêm giữ nguyên. Cốt truyện mục 1 giữ nguyên và được thêm lớp, chỉ vài dòng chữ ở 8.6 bị thay. Mục này nói hết cái kết.
 >
 > "Nhà mình" ở đây luôn là nhà của người thắp đèn. Chữ trong game là tiếng Anh nên lời thoại để nguyên tiếng Anh.
 
-### 8.1 Bản hiện tại yếu ở đâu
+### 8.1 Bản trước yếu ở đâu
 
 - **Lộ quá sớm.** Ngay lần vay đầu tiên, dòng chữ `That was you, tomorrow.` đã nói bóng mờ là ai. Từ đó tới cuối không còn gì để đoán.
 - **Chữ nói thay hình.** `You have seen them before.` và `It was you, all along.` giải thích đúng thứ người chơi vừa tự nhìn thấy.
@@ -386,7 +389,7 @@ Mỗi đêm người chơi loại được một giả thuyết: người khác,
 
 ### 8.6 Chữ trên màn hình
 
-| Chỗ | Đang có | Đổi thành |
+| Chỗ | Bản trước | Bây giờ |
 |---|---|---|
 | Mở đầu | `Someone is out before you.` | bỏ |
 | Vay lần đầu | `That was you, tomorrow. The Fish house is lit now, and its steps are waiting.` | `The Fish house is lit. Its 29 steps are waiting.` |
@@ -414,26 +417,26 @@ Trang itch.io không đăng ảnh hay lời nào của cảnh 6 tới 8.
 
 ### 8.8 Thứ tự làm
 
-Làm hết bậc 1 là cú lật đã đứng được. Bậc 2 làm nó sâu hơn. Bậc 3 bỏ được.
+Bậc 1 đã xong và cú lật đã đứng được. Bậc 2 làm nó sâu hơn. Bậc 3 bỏ được. Các chi tiết ở 8.4 thuộc bậc 2 và 3 chưa có trong game: tuyết và quà trên bậc cửa, dấu chân trẻ con, viền hồng, nhịp khựng ở bước 8, cái nhấc đèn, nốt nhạc và quả châu bị thiếu, đứa nhỏ, cả làng kéo tới.
 
 | Bậc | Việc | Chỗ trong mã | Cỡ |
 |---|---|---|---|
-| 1 | Nhà mình sáng mà trống: không gọi `sendHome(0)`, giữ `home = false` cho nhà 0 tới cảnh 7 | `V.on` nhánh `lit`, `V.stage` | nhỏ |
-| 1 | Chín dấu chân ở lại, rõ dần: dùng loại dấu "đang nợ, chưa tới hạn" đã có, không số | `trails()` | nhỏ |
-| 1 | Khăn dài: thêm một phần thân, bật theo đêm cho mình và cho từng loại bóng. Khăn treo trên cột đầu đêm 24 | `person()`, `actors()` | vừa |
-| 1 | Nhịp 1,2 bước mỗi giây ở cảnh 1 và 6. Hiện chín bước cuối đi hết trong chưa tới 4 giây, không đủ để thấy thời gian lùi | `S.opening`, `walk()` | nhỏ |
-| 1 | Thời gian lùi: đổi bộ màu theo số bước, nhân ánh đèn từng nhà với một mặt nạ, máy quay về góc `opening`, kim đồng hồ quay ngược | `V.on` nhánh `step`, `house()`, `camera()`, đồng hồ trong `landmarks()` | vừa |
-| 1 | Người ở cửa: chỉ hiện từ bước 4, sau bước 9 thì quay đi. Hoãn cầu vỡ tới lúc đó | `V.watcher`, `balls()` | vừa |
-| 1 | Cảnh 7: một đoạn mới `home` sau `finale`, kết thúc khi tới cửa | `[SIM]`, `[LOOP]`, bảng `MOOD` và `LAY` | vừa |
-| 1 | Hình cửa sổ riêng cho nhà mình: một người đội mũ nhọn | bảng hình cửa sổ trong `village()` | nhỏ |
-| 1 | Bảng chữ ở 8.6 | `[HUD]`, `[LOOP]` | nhỏ |
+| 1 | Nhà mình sáng mà trống: không gọi `sendHome(0)`, giữ `home = false` cho nhà 0 tới cảnh 7 | `V.on` nhánh `lit`, `V.stage` | xong |
+| 1 | Chín dấu chân ở lại, rõ dần: dùng loại dấu "đang nợ, chưa tới hạn" đã có, không số | `trails()` | xong |
+| 1 | Khăn dài: thêm một phần thân, bật theo đêm cho mình và cho từng loại bóng. Khăn treo trên cột đầu đêm 24 | `person()`, `actors()` | xong |
+| 1 | Nhịp 1,2 bước mỗi giây ở cảnh 1 và 6. Trước đó chín bước cuối đi hết trong chưa tới 4 giây, không đủ để thấy thời gian lùi | `S.opening`, `walk()` | xong |
+| 1 | Thời gian lùi: đổi bộ màu theo số bước, nhân ánh đèn từng nhà với một mặt nạ, máy quay về góc `opening`, kim đồng hồ quay ngược | `V.on` nhánh `step`, `house()`, `camera()`, đồng hồ trong `landmarks()` | xong |
+| 1 | Người ở cửa: chỉ hiện từ bước 4, sau bước 9 thì quay đi. Hoãn cầu vỡ tới lúc đó | `V.watcher`, `balls()` | xong |
+| 1 | Cảnh 7: một đoạn mới `home` sau `finale`, kết thúc khi tới cửa | `[SIM]`, `[LOOP]`, bảng `MOOD` và `LAY` | xong |
+| 1 | Hình cửa sổ riêng cho nhà mình: một người đội mũ nhọn | bảng hình cửa sổ trong `village()` | xong |
+| 1 | Bảng chữ ở 8.6 | `[HUD]`, `[LOOP]` | xong |
 | 2 | Tuyết đọng trên bậc: dùng lại đống tuyết của nhà bị cầu đâm, cao dần theo đêm | `mound()` | nhỏ |
 | 2 | Hai nốt nhà mình lặng, quả châu của nhà mình tối, tới cảnh 7 | `schedule()`, `bigTree()` | nhỏ |
 | 2 | Dấu chân trẻ con: ấn vết nhỏ lên tuyết ở đầu đêm | `V.stage`, `TR.press` | nhỏ |
 | 2 | Quà trên bậc cửa, đặt bên phải cửa để không chắn chín bước | `props()` | nhỏ |
 | 2 | Viền hồng ở mép phải màn hình cho bóng ở mở đầu và bóng vay đêm 24 | `ghostMat()` | nhỏ |
 | 2 | Khựng ở bước 8, nhấc đèn, dấu số 9 hiện chậm | `ghosts()`, `pose()` | nhỏ |
-| 2 | Cầu cuối to hơn: khối lượng 6 thành 18, và dừng ở dấu số 6 | `S.startFinale`, `balls()` | nhỏ |
+| 2 | Cầu cuối to hơn: khối lượng 6 thành 18 (việc dừng ở dấu số 6 đã xong) | `S.startFinale` | nhỏ |
 | 3 | Đứa nhỏ dừng lại nhìn sang nhà mình | phần gia đình trong `people()` | vừa |
 | 3 | Cả làng cầm đèn kéo tới | phần gia đình trong `people()` | vừa |
 
