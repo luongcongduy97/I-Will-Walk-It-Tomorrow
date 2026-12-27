@@ -26,6 +26,8 @@ Làng rộng, đêm ngắn. Nhà nào không kịp tới thì nhờ "bạn của
 
 Không ai gặp nguy hiểm. Nhà không có đèn thì gia đình ngủ lại quán trọ đầu làng, cửa sổ tối.
 
+Bản đào sâu của cốt truyện này, theo từng cảnh, nằm ở mục 8. Mục 8 là kịch bản, chưa có trong `index.html`.
+
 ## 2. Gameplay
 
 ### 2.1 Vòng chơi
@@ -239,3 +241,206 @@ This game was built entirely by one AI coding agent, Claude Code. It wrote all t
 The author gave Claude Code one of their earlier games, a relaxing 3D aquarium also made with AI, as a technical reference. What carried over is know-how: three.js with node-based shaders, one formula shared by collision and shader, procedural textures, synthesised audio, a hardened local save and adaptive resolution. All code here is new, and no story, characters, art, music, levels or mechanics were reused.
 
 **Suggested itch settings:** Kind of project: HTML. Viewport 1280 × 720, fullscreen button on, mobile friendly on. Price: free, no payments. Tags: `christmas`, `snow`, `short`, `atmospheric`, `3d`, `touch-friendly`. AI generation disclosure: yes (code, graphics, sound, text).
+
+---
+
+## 8. Kịch bản cốt truyện bản sâu
+
+> **Trạng thái:** kịch bản, chưa làm trong `index.html`. Luật chơi, bản đồ và nhịp đêm giữ nguyên. Cốt truyện mục 1 giữ nguyên và được thêm lớp, chỉ vài dòng chữ ở 8.6 bị thay. Mục này nói hết cái kết.
+>
+> "Nhà mình" ở đây luôn là nhà của người thắp đèn. Chữ trong game là tiếng Anh nên lời thoại để nguyên tiếng Anh.
+
+### 8.1 Bản hiện tại yếu ở đâu
+
+- **Lộ quá sớm.** Ngay lần vay đầu tiên, dòng chữ `That was you, tomorrow.` đã nói bóng mờ là ai. Từ đó tới cuối không còn gì để đoán.
+- **Chữ nói thay hình.** `You have seen them before.` và `It was you, all along.` giải thích đúng thứ người chơi vừa tự nhìn thấy.
+- **Có một lỗ hổng.** Đèn nhà mình sáng thì hai bóng người chạy về đó rồi thành hình trong cửa sổ, y như mọi nhà khác. Game không bao giờ nói họ là ai. Kịch bản mới biến đúng chỗ này thành manh mối lớn nhất.
+
+### 8.2 Sự thật phía sau
+
+Người thắp đèn lo cho cả làng về nhà, còn chuyện mình về nhà thì khất: để mai. Đèn trước cửa vẫn sáng nên cả làng tưởng người ấy đã về. Thật ra ngôi nhà trống suốt ba đêm. Chỉ đứa nhỏ nhất nhà Bell, nhà gần nhất, nhìn vào cửa sổ và biết.
+
+Đường về chỉ có chín bước. Tối 22/12 đã có người đi hộ. Theo đúng luật của game, ai vay thì người đó trả, không trả thì dồn sang đêm sau. Món này bị khất đêm 23, khất tiếp đêm 24, tới sáng 25 thì hết chỗ khất. Người đi chín bước tối hôm đó là mình của sáng 25.
+
+Cú lật có ba lớp, mở lần lượt:
+
+| Lớp | Người chơi nhận ra | Khi nào |
+|---|---|---|
+| 1 | Bóng mờ mình vay là mình của ngày mai | Đêm 23 và 24, tự đoán được |
+| 2 | Bóng mờ đầu tiên cũng là mình, nhưng của sáng 25 | Chín bước cuối |
+| 3 | **Ngọn đèn đó thắp cho mình. Người cuối cùng chưa về nhà là mình, và việc đầu tiên mình làm trong game là quay lưng đi khỏi cửa** | Hai bước sau cùng |
+
+Lớp 1 cố ý dễ đoán, để người chơi yên tâm là đã biết hết. Lớp 3 mới là cú lật chính.
+
+Câu hỏi xuyên suốt là *ai thắp đèn cho người thắp đèn?* Câu này không bao giờ được viết ra trong game.
+
+### 8.3 Nguyên tắc kể
+
+1. **Dạy luật trước, cho thấy ngoại lệ sau.** Đèn sáng, gia đình chạy về, bóng người hiện trong cửa sổ, ống khói có khói. Người chơi thấy chuỗi đó tới 15 lần. Nhà mình là nơi duy nhất đèn sáng mà không có ba thứ sau.
+2. **Chữ chỉ nói việc phải làm hoặc con số.** Không dòng nào nói ai là ai, vì sao, hay phải thấy thế nào.
+3. **Manh mối nằm ở chỗ người chơi buộc phải nhìn.** Mỗi đêm bắt đầu cách ngọn đèn nhà mình 1,3 bước.
+4. **Có tiếng thì có hình.** Manh mối âm thanh nào cũng có một manh mối nhìn được đi kèm.
+5. **Vẫn ấm áp.** Không ai mất, không ai gặp nguy hiểm. Nỗi buồn duy nhất là một ngôi nhà sáng đèn mà trống.
+
+### 8.4 Kịch bản từng cảnh
+
+#### Cảnh 0. Màn hình chính
+
+- **Hình:** làng đêm, xe tuần lộc bay ngang chân trời, như hiện tại.
+- **Tiếng:** bài hát của làng, đủ 32 nốt. Đây là lần duy nhất nghe trọn bài cho tới cuối game.
+- **Người chơi:** bấm `Start walking`. Nhưng người bước đi ngay sau đó không phải mình. Đây là lần vay đầu tiên, và người chơi không biết mình vừa vay.
+
+#### Cảnh 1. Mở đầu, tối 22/12
+
+- **Hình:** cả làng tối. Người thắp đèn đứng trước cửa nhà mình, chưa điều khiển được. Từ phía cây thông, một bóng mờ đi tới. Nó quàng khăn dài, đuôi khăn có chiếc chuông nhỏ. Trăng đêm nay ở bên trái màn hình, nhưng người nó lại có một viền hồng ở mép phải, như có mặt trời mọc ở phía không có gì.
+- Nó đi chậm, 1,2 bước mỗi giây. Tới bước 8 nó khựng lại, nhìn quanh ngôi làng tối, rồi mới bước nốt.
+- Đèn nhà mình sáng. Bóng mờ quay sang người thắp đèn, nhấc cây đèn lên một lần, rồi tan.
+- Cửa sổ vàng ấm. Không ai chạy về. Ống khói không có khói.
+- **Tiếng:** gió, chín nốt nhạc, mỗi hai bước một tiếng chuông rất khẽ. Đèn sáng thì hai nốt của nhà mình vang lên.
+- **Chữ:** `December 22`. Không gì khác.
+- **Còn lại trên tuyết:** chín dấu chân nhạt, không đánh số.
+
+#### Cảnh 2. Đêm 22/12
+
+- **Người chơi:** được điều khiển, thấy vòng sáng ở nhà Star và nhà Bell, và lập tức rời cửa nhà mình. Không ai ép. Cái kết sẽ nhắc lại đúng giây này.
+- **Nhà đầu tiên sáng:** gia đình chạy về, bóng người hiện trong cửa sổ, khói bay lên. Chữ: `One lantern, one family home.` Luật đã được nói ra. Từ đây nhà mình là một câu đố nằm ngay trước mắt.
+- **Nhà Bell sáng:** bốn người chạy về. Đứa nhỏ nhất vào sau cùng. Nó dừng ở bậc cửa, quay đầu nhìn sang nhà mình một giây, rồi mới vào.
+- **Nhà Fish:** vay lần đầu. Có nét đứt, có quả cầu mờ lớn dần dưới chân, có bóng mờ đi ra. Bóng này không có khăn, không có viền hồng. Ai để ý sẽ thấy: bóng ở mở đầu tới mà không có nét vẽ nào.
+- **Nửa đêm:** chuông điểm. Bốn nhà có khói. Nhà mình thì không.
+
+#### Cảnh 3. Đêm 23/12
+
+- **Hình, ngay chỗ xuất phát:** tuyết đã đọng trên bậc cửa nhà mình, không một vết chân người lớn nào đi vào. Một hàng dấu chân trẻ con đi từ nhà Bell tới, đứng lại hai dấu song song dưới cửa sổ, vòng ra cửa, rồi quay về. Trên bậc cửa có một hộp quà.
+- **Trả nợ:** dấu chân của đường vay đêm qua sáng lên và có số. Bước lại thì đúng câu nhạc đêm qua vang lên, lần này gần và ấm. Người chơi tự hiểu bóng mờ là mình.
+- Nhưng tuyết đêm qua đã lấp hết mọi vết cũ, chỉ chín dấu trước nhà mình vẫn còn. Chúng không sáng, không có số, không có quả cầu nào đứng chờ. Dòng nợ trên màn hình cũng không tính chúng.
+- **Vay đêm nay:** bóng mờ đi ra đeo chiếc khăn dài có chuông. Người chơi chưa có chiếc khăn nào như thế.
+
+#### Cảnh 4. Đêm Giáng sinh
+
+- **Hình, ngay chỗ xuất phát:** tuyết ở bậc cửa dày hơn. Quà nhiều hơn, mỗi nhà đang sáng một hộp, chưa hộp nào mở, hộp cũ đã phủ tuyết. Dấu chân trẻ con lần này đi cùng một hàng dấu người lớn.
+- Trên cột đèn nhà mình treo một chiếc khăn dài, đuôi khăn có chuông nhỏ.
+- **Người chơi:** vừa đi khỏi cột đèn thì khăn đã ở trên cổ. Bước chân kêu *ting*. Mình trông y hệt bóng mờ đầu tiên. Không có dòng chữ nào ở đây.
+- **Suy luận sai mà game muốn người chơi có:** "Vậy bóng đầu tiên là mình của đêm nay." Đêm nay trôi qua, và không ai đòi chín bước đó cả.
+- **Vay đêm nay:** bóng mờ có khăn và có viền hồng ở mép phải. Đây là lần thứ hai thấy thứ ánh sáng này.
+- Chín dấu chân trước nhà rõ hơn đêm qua.
+
+#### Cảnh 5. Rạng sáng 25/12
+
+- **Hình:** mặt trời lên ở bên phải màn hình, người thắp đèn có viền hồng ở mép phải. Ánh sáng trên hai bóng mờ kia là ánh sáng của buổi này. Nếu đêm 24 không vay gì thì cảnh này bị bỏ qua, và ánh sáng đó xuất hiện ở đầu cảnh 6.
+- **Người chơi:** trả nốt mọi món. Quả cầu cuối vỡ. Dòng nợ biến mất. Đáng lẽ đã xong.
+- Trên bãi tuyết sạch chỉ còn đúng chín dấu chân, bắt đầu sáng lên.
+
+#### Cảnh 6. Chín bước
+
+- **Thẻ:** `December 25` / `Nine steps.` Chỗ vẫn ghi `Click or press any key` lần này ghi `Start walking`, đúng chữ của nút bấm đầu tiên.
+- **Hình:** quả cầu đứng sau dấu số 1 to hơn hẳn đoạn đường chín bước. Suốt ba đêm, cầu to nghĩa là phải chạy. Quả này không có số đếm. Nó không đuổi, chỉ lăn theo từng bước mình đi.
+- **Người chơi:** đi chậm lại, 1,2 bước mỗi giây, bằng nhịp của bóng mờ. Mỗi bước, thời gian lùi về:
+
+| Bước | Trời và làng | Người thắp đèn |
+|---|---|---|
+| 1 đến 3 | Màu trời về lại đêm 24. Các nhà của đêm đó tắt dần, bóng người và khói biến theo | Bắt đầu trong suốt |
+| 4 đến 6 | Màu đêm 23. Thêm một lượt nhà tắt. Máy quay hạ về đúng khung hình của cảnh 1 | Mờ hơn. Ở cửa nhà mình dần hiện một người |
+| 7 và 8 | Màu đêm 22. Nhà cuối cùng tắt, rồi tới chính ngọn đèn nhà mình. Băng trên suối tan. Đồng hồ quay ngược, dừng ở 9:00 | Chỉ còn đường viền, mép phải vẫn hồng |
+| Lặng 1,2 giây | Làng tối hẳn. Mọi thứ đã làm trong ba đêm không còn. Dấu số 9 chưa hiện | Người chơi khựng lại, nhìn quanh, đúng như bóng mờ đã làm |
+| 9 | Dấu số 9 hiện ra dưới chân cột đèn nhà mình. Bước lên thì đèn sáng | |
+
+- **Khung hình lúc này trùng khít cảnh 1**, các ô chữ trên màn hình cũng đã ẩn. Chỉ khác một điều: người chơi đang là bóng mờ. Người đứng ở cửa không có khăn.
+- Nhân vật tự quay sang, nhấc cây đèn lên một lần.
+- **Người ở cửa** nhìn ngọn đèn. Nhìn ô cửa sổ vàng. Cửa nhà ngay sau lưng. Rồi quay đi, bước về phía nhà Star.
+- Máy quay đứng yên, để trống khung hình thêm hai giây: ngôi nhà sáng đèn, không có ai.
+- **Tiếng:** chín nốt của cảnh 1, cùng nhịp. Sau đó chỉ còn gió và tiếng chân đi xa dần.
+- **Chữ:** không có.
+
+#### Cảnh 7. Hai bước sau cùng
+
+- Quả cầu vỡ. Một làn sáng đi qua làng, các nhà sáng lại lần lượt theo thứ tự 22, 23, 24. Ngôi sao trên cây thông sáng. Trời trở lại sáng Giáng sinh. Nhân vật rõ nét trở lại, đứng **đúng chỗ người kia vừa bỏ đi**.
+- Cửa nhà mình hé. Một vệt sáng trải trên tuyết từ cửa tới tận mũi giày.
+- **Người chơi được điều khiển lại.** Không dấu chân, không số, không cầu, không đồng hồ, không gợi ý. Lần đầu tiên trong game, trước mặt không có gì phải trả. Đi đâu cũng được, bao lâu cũng được.
+- Khi người chơi bước vào cửa: tuyết trên bậc vỡ ra. Trong cửa sổ hiện một bóng người đội mũ nhọn. Ống khói nhà mình có khói, lần đầu tiên. Quả châu cuối cùng trên cây thông sáng lên.
+- **Tiếng:** một nốt chuông, Rê. Đó là nốt mở đầu bài hát của làng, và nó thuộc về nhà mình. Suốt ba đêm, vòng giai điệu nào cũng hụt đúng nốt đầu, kể cả khi 15 nhà kia đã sáng hết. Giờ bài hát chạy lại từ đầu, không còn chỗ hụt.
+
+#### Cảnh 8. Kết
+
+- **Hình:** góc máy kết như hiện tại. Từ mỗi nhà đang sáng, một gia đình cầm đèn đi về phía nhà mình. Đứa nhỏ nhà Bell chạy trước, và tới nơi đầu tiên.
+- Trong ba đêm người thắp đèn đi tới nhà họ. Sáng nay họ đi tới nhà người thắp đèn.
+- **Chữ:** `I walked it.` Đây là câu trả lời cho tên game, *I'll Walk It Tomorrow*. Dưới đó: `Home for Christmas: 16 of 16.` Các thẻ và biểu tượng nhà trong ba đêm chỉ cộng được 15. Nhà thứ 16 là nhà mình.
+
+### 8.5 Gieo và gặt
+
+| Manh mối | Gieo ở | Người chơi thường nghĩ | Gặt ở |
+|---|---|---|---|
+| Đèn nhà mình sáng, không khói, không bóng người | Cảnh 1, rồi cả ba đêm | Người thắp đèn sống một mình | Cảnh 7: người cần về chính là mình |
+| Tuyết trên bậc cửa dày dần, quà không ai mở | Cảnh 3, 4 | Đồ trang trí | Cảnh 7: ba đêm không bước vào nhà |
+| Đứa nhỏ nhìn sang, dấu chân dưới cửa sổ | Cảnh 2, 3 | Trẻ con chạy chơi | Cảnh 8: có người biết từ đầu |
+| Khăn dài có chuông | Cảnh 1, bóng vay đêm 23 | Bóng mờ là một người khác | Cảnh 4 |
+| Viền hồng ở mép phải | Cảnh 1, bóng vay đêm 24 | Hiệu ứng cho đẹp | Cảnh 5, 6: ánh sáng của sáng 25 |
+| Khựng lại ở bước 8 | Cảnh 1 | Hoạt cảnh bị giật | Cảnh 6: vì cả làng vừa tắt |
+| Nhấc cây đèn một lần | Cảnh 1 | Lời chào | Cảnh 6: chào chính mình |
+| Không có nét vẽ nào gọi bóng đầu tiên | Cảnh 1, so với cảnh 2 | Không để ý | Cảnh 6: nút `Start walking` là lần vay đó |
+| Chín dấu chân không bao giờ bị tuyết lấp | Cảnh 1 tới 5 | Vết trang trí, rồi thành câu hỏi | Cảnh 6 |
+| Bài hát thiếu nốt đầu, một quả châu không sáng | Cả ba đêm | Còn nhà chưa thắp | Cảnh 7 |
+| Rời cửa ngay khi được điều khiển | Cảnh 2 | Chơi thôi | Cảnh 6: nhìn lại từ phía bên kia |
+| Các thẻ chỉ cộng được 15 nhà | Cả ba đêm | Không để ý | Cảnh 8: 16 |
+
+Mỗi đêm người chơi loại được một giả thuyết: người khác, rồi mình của đêm 23, rồi mình của đêm 24. Câu trả lời cứ bị dời sang hôm sau, giống hệt cách người thắp đèn dời việc về nhà.
+
+### 8.6 Chữ trên màn hình
+
+| Chỗ | Đang có | Đổi thành |
+|---|---|---|
+| Mở đầu | `Someone is out before you.` | bỏ |
+| Vay lần đầu | `That was you, tomorrow. The Fish house is lit now, and its steps are waiting.` | `The Fish house is lit. Its 29 steps are waiting.` |
+| Thẻ đoạn kết | `One walk left` / `Nine steps. You have seen them before.` | `December 25` / `Nine steps.` / `Start walking` |
+| Góc màn hình ở đoạn kết | `One walk left` | `December 25` |
+| Gợi ý ở chín bước | `Walk the nine steps.` hiện ngay | giữ câu, chỉ hiện khi đứng yên 8 giây |
+| Hai bước cuối | chưa có | `The door is open.`, chỉ hiện khi đứng yên 15 giây |
+| Tiêu đề kết | `It was you, all along.` | `I walked it.` |
+| Dòng đếm | `All 16 windows are lit. The whole village is home for Christmas.` | `Home for Christmas: 16 of 16.` |
+
+Giữ nguyên `One lantern, one family home.` vì cả cú lật dựa vào luật này, `There is no tomorrow left to borrow from.` vì nó nói chủ đề chứ không lộ kết, và toàn bộ nhãn giá khi vay.
+
+Trang itch.io không đăng ảnh hay lời nào của cảnh 6 tới 8.
+
+### 8.7 Khi người chơi chơi khác đi
+
+- **Đêm 23 không vay:** không thấy bóng nào đeo khăn. Vẫn còn bóng ở mở đầu và chiếc khăn đêm 24, nên vẫn đoán được.
+- **Đêm 24 không vay:** bỏ qua rạng sáng như luật hiện tại, vào thẳng cảnh 6 lúc trời đã sáng.
+- **Nhà Bell bị mất đèn:** dấu chân trẻ con đi từ mép làng, phía quán trọ. Đứa nhỏ vẫn mang khăn tới và vẫn có mặt ở cảnh 8.
+- **Ít nhà sáng:** ít quà hơn, cảnh 6 có ít thứ để mất hơn, cảnh 8 ít người tới hơn. Không bao giờ dưới một người. Dòng đếm ghi đúng số, ví dụ `Home for Christmas: 9 of 16.`
+- **Cảnh 7 đi lang thang:** không giới hạn. Đứng yên 40 giây thì nhân vật tự bước vào, nên không bao giờ kẹt.
+- **Chơi tiếp từ chỗ lưu:** mọi manh mối suy ra từ số đêm và trạng thái nhà, không cần lưu thêm gì.
+- **Giảm chuyển động:** máy quay cắt thẳng. Mỗi nhà tắt dần trong khoảng một giây, không nháy.
+- **Tắt tiếng:** chuông khăn có đốm sáng ở đuôi khăn, nốt thiếu có quả châu tối.
+
+### 8.8 Thứ tự làm
+
+Làm hết bậc 1 là cú lật đã đứng được. Bậc 2 làm nó sâu hơn. Bậc 3 bỏ được.
+
+| Bậc | Việc | Chỗ trong mã | Cỡ |
+|---|---|---|---|
+| 1 | Nhà mình sáng mà trống: không gọi `sendHome(0)`, giữ `home = false` cho nhà 0 tới cảnh 7 | `V.on` nhánh `lit`, `V.stage` | nhỏ |
+| 1 | Chín dấu chân ở lại, rõ dần: dùng loại dấu "đang nợ, chưa tới hạn" đã có, không số | `trails()` | nhỏ |
+| 1 | Khăn dài: thêm một phần thân, bật theo đêm cho mình và cho từng loại bóng. Khăn treo trên cột đầu đêm 24 | `person()`, `actors()` | vừa |
+| 1 | Nhịp 1,2 bước mỗi giây ở cảnh 1 và 6. Hiện chín bước cuối đi hết trong chưa tới 4 giây, không đủ để thấy thời gian lùi | `S.opening`, `walk()` | nhỏ |
+| 1 | Thời gian lùi: đổi bộ màu theo số bước, nhân ánh đèn từng nhà với một mặt nạ, máy quay về góc `opening`, kim đồng hồ quay ngược | `V.on` nhánh `step`, `house()`, `camera()`, đồng hồ trong `landmarks()` | vừa |
+| 1 | Người ở cửa: chỉ hiện từ bước 4, sau bước 9 thì quay đi. Hoãn cầu vỡ tới lúc đó | `V.watcher`, `balls()` | vừa |
+| 1 | Cảnh 7: một đoạn mới `home` sau `finale`, kết thúc khi tới cửa | `[SIM]`, `[LOOP]`, bảng `MOOD` và `LAY` | vừa |
+| 1 | Hình cửa sổ riêng cho nhà mình: một người đội mũ nhọn | bảng hình cửa sổ trong `village()` | nhỏ |
+| 1 | Bảng chữ ở 8.6 | `[HUD]`, `[LOOP]` | nhỏ |
+| 2 | Tuyết đọng trên bậc: dùng lại đống tuyết của nhà bị cầu đâm, cao dần theo đêm | `mound()` | nhỏ |
+| 2 | Hai nốt nhà mình lặng, quả châu của nhà mình tối, tới cảnh 7 | `schedule()`, `bigTree()` | nhỏ |
+| 2 | Dấu chân trẻ con: ấn vết nhỏ lên tuyết ở đầu đêm | `V.stage`, `TR.press` | nhỏ |
+| 2 | Quà trên bậc cửa, đặt bên phải cửa để không chắn chín bước | `props()` | nhỏ |
+| 2 | Viền hồng ở mép phải màn hình cho bóng ở mở đầu và bóng vay đêm 24 | `ghostMat()` | nhỏ |
+| 2 | Khựng ở bước 8, nhấc đèn, dấu số 9 hiện chậm | `ghosts()`, `pose()` | nhỏ |
+| 2 | Cầu cuối to hơn: khối lượng 6 thành 18, và dừng ở dấu số 6 | `S.startFinale`, `balls()` | nhỏ |
+| 3 | Đứa nhỏ dừng lại nhìn sang nhà mình | phần gia đình trong `people()` | vừa |
+| 3 | Cả làng cầm đèn kéo tới | phần gia đình trong `people()` | vừa |
+
+Ba con số cần giữ:
+
+- **Khối lượng 18** là đúng luật lãi sẵn có khi chín bước bị bỏ một đêm (9 + 5 + 4). Bỏ hai đêm ra 27, nhưng cầu cỡ đó rộng hơn khe 1,3 cạnh nhà Bell và sẽ lún vào tường.
+- **Dừng ở dấu số 6.** Từ dấu 7 trở đi khe cạnh nhà mình chỉ còn 0,6 đến 1,3, hẹp hơn quả cầu.
+- **Hai nốt của nhà mình** trong `TUNE` là nốt số 1 và nốt số 24. Đổi thứ tự `HOUSES` hay công thức chia nốt thì nốt đầu bài sẽ rơi sang nhà khác.
+
+Cần chơi thử với người chưa biết truyện, hỏi hai câu: đêm 23 có ai tưởng phải đi chín dấu chân nhạt kia không, và ở cảnh 7 họ có tự bước vào nhà không.
