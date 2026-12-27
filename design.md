@@ -56,8 +56,8 @@ Không ai gặp nguy hiểm. Nhà không có đèn thì gia đình ngủ lại q
 ### 2.4 Quả cầu tuyết
 
 - **Cỡ theo nợ:** bán kính tăng theo số bước. Nhãn cỡ bằng chữ: small, medium, big, huge.
-- **Đứng chờ:** có số đếm trên đầu. Quả đầu tiên chờ 8 giây, mỗi quả sau chờ thêm. Người chơi bước lên dấu số 1 thì cầu bắt đầu lăn sớm.
-- **Lăn:** luôn chậm hơn người chơi (62% đến 78% tốc độ, cầu to thì nhanh hơn). Càng lăn càng to, để lại rãnh trên tuyết, cuốn theo quà, người tuyết, hàng rào nhỏ trên đường.
+- **Đứng chờ:** có số đếm trên đầu. Quả đầu tiên chờ 5 giây cộng thời gian để người chơi đi tới nơi, mỗi quả sau chờ thêm tối đa 8 giây (rạng sáng là 9 giây). Người chơi bước lên dấu số 1 thì cầu lăn ngay sau 0,6 giây.
+- **Lăn:** luôn chậm hơn người chơi (68% đến 84% tốc độ, cầu to thì nhanh hơn). Càng lăn càng to, để lại rãnh trên tuyết, cuốn theo quà, người tuyết, xe trượt, khúc gỗ trên đường.
 - **Tông người chơi:** ngã 2,2 giây rồi đứng dậy, sau đó được miễn va chạm một lúc. Không game over.
 - **Đâm nhà:** đèn tắt, tuyết lấp cửa. Đêm sau: số bước bị cầu cuốn cộng 4 bước lãi, cầu to hơn. Trả được thì nhà sáng lại.
 
@@ -65,20 +65,23 @@ Không ai gặp nguy hiểm. Nhà không có đèn thì gia đình ngủ lại q
 
 ### 2.5 Chiều sâu
 
-- Nhà của đêm mai hiện lấp ló: có vòng chấm và ngọn nến nhỏ trước cửa. Vẽ đường nợ đi ngang đó thì đêm mai vừa trả vừa thắp được. Khi đường đi qua, nhãn ghi thêm `passes 1 of tomorrow's houses`.
+- Nhà của đêm mai hiện lấp ló: có vòng chấm trước cửa và một ngọn nến trong cửa sổ. Vẽ đường nợ đi ngang đó thì đêm mai vừa trả vừa thắp được. Khi đường đi qua, nhãn ghi thêm `passes 1 of tomorrow's houses`.
 - Hai đường nợ trùng nhau thì đi một lần trả được cả hai.
 - Đứng gần nhà rồi mới vay thì nợ ít hơn, nhưng đi lại gần thì tốn giờ.
+- **Gia đình về muộn:** mỗi đêm có một đến ba gia đình chỉ lên đường giữa chừng, và luôn là nhà xa người chơi nhất. Nhà cuối cùng xuất hiện khi chỉ còn khoảng 12 đến 15 giây, nên lời mời "vay ngay đi" xuất hiện đúng lúc căng nhất.
 
 ### 2.6 Nhịp từng đêm
 
 | Đoạn | Nhà mới | Thời gian | Ghi chú |
 |---|---|---|---|
-| Mở đầu | nhà mình, do bóng mờ thắp | khoảng 15 giây | người chơi chưa điều khiển |
+| Mở đầu | nhà mình, do bóng mờ thắp | khoảng 8 giây | người chơi chưa điều khiển |
 | 22/12 | 4 | đồng hồ chạy tới 11:58 rồi chờ | nhà thứ 4 ở bên kia suối |
-| 23/12 | 5 | 70 giây | cầu đầu tiên |
-| Đêm Giáng sinh | 6 | 60 giây, gấp nhất | nợ đêm này hẹn rạng sáng |
+| 23/12 | 5 (2 nhà về muộn) | 80 giây | cầu đầu tiên |
+| Đêm Giáng sinh | 6 (3 nhà về muộn) | 76 giây, gấp nhất | nợ đêm này hẹn rạng sáng |
 | Rạng sáng | 0 | tới khi mọi cầu lăn xong | không nợ thì bỏ qua |
 | Kết | nhà mình | không giới hạn | 9 bước của mở đầu |
+
+Khi không còn việc gì để làm, kim đồng hồ quay nhanh gấp 4 tới lúc gia đình tiếp theo lên đường.
 
 ### 2.7 Không bao giờ kẹt
 
@@ -105,6 +108,19 @@ Không ai gặp nguy hiểm. Nhà không có đèn thì gia đình ngủ lại q
 - Không gì quan trọng chỉ có màu hoặc chỉ có tiếng: dấu chân có số, cầu có số đếm và số bước còn nợ, đồng hồ có chữ và vạch, mỗi nhà có biểu tượng riêng và trạng thái bằng hình.
 - Chữ sáng trên nền tối, tương phản từ 7:1.
 
+### 2.10 Độ khó và thời lượng
+
+Các con số được chỉnh bằng bot chạy thẳng trên phần luật, mỗi mức 24 ván:
+
+| Người chơi | Số lần vay | Nhà sáng (trên 16) | Bị cầu đâm nhà |
+|---|---|---|---|
+| Đi 60% thời gian, hay dừng | 3,0 | 14,3 | 3,6 |
+| Đi 75% thời gian | 3,0 | 15,5 | 1,2 |
+| Đi 90% thời gian | 2,6 | 16,0 | 0,1 |
+| Vay mọi nhà, không trả | 15 | 1 | 28 |
+
+Phần chơi thuần dài 3 đến 4 phút với bot. Cộng thời gian đọc, vẽ đường, chuyển đêm, mở đầu và kết thì một người chơi lần đầu mất khoảng 5 đến 7 phút.
+
 ## 3. Music
 
 Toàn bộ bằng Web Audio, không có file âm thanh, không dùng giai điệu có sẵn.
@@ -124,6 +140,7 @@ Toàn bộ bằng Web Audio, không có file âm thanh, không dùng giai điệ
 - **Nhà:** mái phủ tuyết, dây đèn màu, khói bếp, vòng nguyệt quế, biểu tượng riêng. Khi gia đình về tới, trong cửa sổ có bóng người và cây thông nhỏ.
 - **Nhà tối:** cánh cửa sổ khép, tuyết đọng trước cửa, không khói.
 - **Tháp chuông:** kim đồng hồ chạy đúng giờ trong game, chuông lắc khi điểm nửa đêm.
+- **Trang trí:** kẹo gậy trước cửa, dây đèn từ tháp chuông qua cây thông tới nhà người thắp đèn, người tuyết, hộp quà. Ở màn mở và màn kết có cỗ xe tuần lộc bay ngang chân trời.
 - **Cây thông lớn:** mỗi nhà sáng thêm một quả châu. Ngôi sao trên đỉnh chỉ sáng ở đoạn kết, từ quả cầu tuyết cuối cùng.
 - **Ánh sáng theo đoạn:** mỗi đêm một bộ màu, chuyển mượt; sáng Giáng sinh chuyển hồng và vàng.
 
@@ -165,7 +182,7 @@ Các phần có nhãn để tìm nhanh: `[CORE]`, `[SIM]` luật chơi thuần, 
 >
 > Tomorrow night, that same path is waiting for you as numbered footprints, with a snowball standing at the start of it. Walk every step in order before the ball rolls over them. The longer the path you borrowed, the bigger the ball. Leave it unpaid and it comes back bigger still.
 >
-> Three nights, one Christmas morning, about eight minutes.
+> Three nights, one Christmas morning, about six minutes.
 
 ### How to play
 
@@ -174,7 +191,7 @@ Các phần có nhãn để tìm nhanh: `[CORE]`, `[SIM]` luật chơi thuần, 
 - The next night, walk your footprints in order: 1, 2, 3... Stay ahead of the ball.
 - Finish the path and the ball bursts into light. If the ball gets there first it hits the house, the lantern goes out, and what you still owe rolls over to the next night with interest.
 - Getting knocked over only costs you a few seconds. There is no game over.
-- Look for houses with a small candle and a dotted ring: they need you tomorrow. A path that passes them pays for itself.
+- Look for houses with a candle in the window and a dotted ring: they need you tomorrow. A path that passes them pays for itself.
 
 ### Controls
 
