@@ -26,7 +26,7 @@ Làng rộng, đêm ngắn. Nhà nào không kịp tới thì nhờ "bạn của
 
 Không ai gặp nguy hiểm. Nhà không có đèn thì gia đình ngủ lại quán trọ đầu làng, cửa sổ tối.
 
-Bản đào sâu của cốt truyện này, theo từng cảnh, nằm ở mục 8. Bậc 1 của kịch bản đó đã có trong game, bậc 2 và 3 thì chưa.
+Bản đào sâu của cốt truyện này, theo từng cảnh, nằm ở mục 8. Bậc 1 và 2 của kịch bản đó đã có trong game, bậc 3 thì chưa.
 
 ## 2. Gameplay
 
@@ -76,7 +76,7 @@ Bản đào sâu của cốt truyện này, theo từng cảnh, nằm ở mục 
 
 | Đoạn | Nhà mới | Thời gian | Ghi chú |
 |---|---|---|---|
-| Mở đầu | nhà mình, do bóng mờ thắp | khoảng 12 giây | người chơi chưa điều khiển |
+| Mở đầu | nhà mình, do bóng mờ thắp | khoảng 13 giây | người chơi chưa điều khiển |
 | 22/12 | 4 | đồng hồ chạy tới 11:58 rồi chờ | nhà thứ 4 ở bên kia suối |
 | 23/12 | 5 (2 nhà về muộn) | 80 giây | cầu đầu tiên |
 | Đêm Giáng sinh | 6 (3 nhà về muộn) | 76 giây, gấp nhất | nợ đêm này hẹn rạng sáng |
@@ -129,7 +129,7 @@ Phần chơi thuần dài 3 đến 4 phút với bot. Cộng thời gian đọc,
 
 Toàn bộ bằng Web Audio, không có file âm thanh, không dùng giai điệu có sẵn.
 
-- **Bài hát của làng:** một điệu valse 8 ô nhịp, Rê trưởng, viết riêng cho game, tiếng chuông hộp nhạc. Giai điệu có 32 nốt, chia cho 16 nhà, mỗi nhà giữ 2 nốt. Nhà sáng thì hai nốt đó vang lên, nhà tối thì chỗ đó lặng. Cả làng sáng mới nghe được trọn bài.
+- **Bài hát của làng:** một điệu valse 8 ô nhịp, Rê trưởng, viết riêng cho game, tiếng chuông hộp nhạc. Giai điệu có 32 nốt, chia cho 16 nhà, mỗi nhà giữ 2 nốt. Nhà sáng thì hai nốt đó vang lên, nhà tối thì chỗ đó lặng. Hai nốt của nhà mình, trong đó có nốt mở đầu, chỉ vang khi người thắp đèn đã vào nhà, nên trong ba đêm bài hát luôn hụt nốt đầu.
 - **Đệm:** bè trầm, hợp âm mềm và lục lạc, dày dần theo từng đêm.
 - **Câu nhạc của đường vay:** mỗi bước ra một nốt trong thang Rê ngũ cung, tính từ vị trí bước đó trên bản đồ. Bóng mờ đi thì câu nhạc vang nhanh, xa và mờ. Đêm sau bước chân người chơi chơi lại đúng những nốt đó, gần và ấm.
 - **Quả cầu:** tiếng rền trầm, to và rõ dần khi lại gần. Vỡ thì thành chùm chuông đi lên, đâm nhà thì thành tiếng thụp nặng.
@@ -140,13 +140,13 @@ Toàn bộ bằng Web Audio, không có file âm thanh, không dùng giai điệ
 ## 4. Graphic
 
 - **Góc nhìn:** từ trên xuống, hơi nghiêng. Màn hình ngang thấy trọn làng, màn hình dọc thì camera trượt theo người chơi và theo đường đang vẽ.
-- **Bảng màu:** nền đêm xanh; cam ấm cho đèn và cửa sổ; đỏ và xanh thông cho đồ Giáng sinh; trắng xanh nhạt chỉ dành cho những gì vay của ngày mai.
+- **Bảng màu:** nền đêm xanh; cam ấm cho đèn và cửa sổ; đỏ và xanh thông cho đồ Giáng sinh; trắng xanh nhạt chỉ dành cho những gì vay của ngày mai; viền hồng ở mép phải chỉ dành cho người đến từ sáng 25/12.
 - **Tuyết:** mặt tuyết có gờ gió, hạt lấp lánh, bóng đổ xanh dưới trăng. Chân người và cầu để lại rãnh thật trên mặt tuyết, tuyết rơi lấp dần.
 - **Nhà:** mái phủ tuyết, dây đèn màu, khói bếp, vòng nguyệt quế, biểu tượng riêng. Khi gia đình về tới, trong cửa sổ có bóng người và cây thông nhỏ.
 - **Nhà tối:** cánh cửa sổ khép, tuyết đọng trước cửa, không khói.
 - **Tháp chuông:** kim đồng hồ chạy đúng giờ trong game, chuông lắc khi điểm nửa đêm.
 - **Trang trí:** kẹo gậy trước cửa, dây đèn từ tháp chuông qua cây thông tới nhà người thắp đèn, người tuyết, hộp quà. Ở màn mở và màn kết có cỗ xe tuần lộc bay ngang chân trời.
-- **Cây thông lớn:** mỗi nhà sáng thêm một quả châu. Ngôi sao trên đỉnh chỉ sáng ở đoạn kết, từ quả cầu tuyết cuối cùng.
+- **Cây thông lớn:** mỗi nhà sáng thêm một quả châu. Quả châu của nhà mình tối cho tới khi người thắp đèn vào nhà. Ngôi sao trên đỉnh chỉ sáng ở đoạn kết, từ quả cầu tuyết cuối cùng.
 - **Ánh sáng theo đoạn:** mỗi đêm một bộ màu, chuyển mượt; sáng Giáng sinh chuyển hồng và vàng.
 
 ## 5. Kỹ thuật học từ game trước
@@ -249,7 +249,7 @@ The author gave Claude Code one of their earlier games, a relaxing 3D aquarium a
 
 ## 8. Kịch bản cốt truyện bản sâu
 
-> **Trạng thái:** bậc 1 trong bảng 8.8 đã có trong `index.html`, bậc 2 và 3 chưa làm. Luật chơi, bản đồ và nhịp ba đêm giữ nguyên. Cốt truyện mục 1 giữ nguyên và được thêm lớp, chỉ vài dòng chữ ở 8.6 bị thay. Mục này nói hết cái kết.
+> **Trạng thái:** bậc 1 và 2 trong bảng 8.8 đã có trong `index.html`, bậc 3 chưa làm. Luật chơi, bản đồ và nhịp ba đêm giữ nguyên. Cốt truyện mục 1 giữ nguyên và được thêm lớp, chỉ vài dòng chữ ở 8.6 bị thay. Mục này nói hết cái kết.
 >
 > "Nhà mình" ở đây luôn là nhà của người thắp đèn. Chữ trong game là tiếng Anh nên lời thoại để nguyên tiếng Anh.
 
@@ -349,7 +349,7 @@ Câu hỏi xuyên suốt là *ai thắp đèn cho người thắp đèn?* Câu n
 
 - **Khung hình lúc này trùng khít cảnh 1**, các ô chữ trên màn hình cũng đã ẩn. Chỉ khác một điều: người chơi đang là bóng mờ. Người đứng ở cửa không có khăn.
 - Nhân vật tự quay sang, nhấc cây đèn lên một lần.
-- **Người ở cửa** nhìn ngọn đèn. Nhìn ô cửa sổ vàng. Cửa nhà ngay sau lưng. Rồi quay đi, bước về phía nhà Star.
+- **Người ở cửa** nhìn ngọn đèn. Nhìn ô cửa sổ vàng. Cửa nhà ngay sau lưng. Rồi quay đi, bước ra giữa làng, về phía máy quay. (Đường tới nhà Star bị quả cầu to chắn.)
 - Máy quay đứng yên, để trống khung hình thêm hai giây: ngôi nhà sáng đèn, không có ai.
 - **Tiếng:** chín nốt của cảnh 1, cùng nhịp. Sau đó chỉ còn gió và tiếng chân đi xa dần.
 - **Chữ:** không có.
@@ -417,7 +417,7 @@ Trang itch.io không đăng ảnh hay lời nào của cảnh 6 tới 8.
 
 ### 8.8 Thứ tự làm
 
-Bậc 1 đã xong và cú lật đã đứng được. Bậc 2 làm nó sâu hơn. Bậc 3 bỏ được. Các chi tiết ở 8.4 thuộc bậc 2 và 3 chưa có trong game: tuyết và quà trên bậc cửa, dấu chân trẻ con, viền hồng, nhịp khựng ở bước 8, cái nhấc đèn, nốt nhạc và quả châu bị thiếu, đứa nhỏ, cả làng kéo tới.
+Bậc 1 và 2 đã xong. Bậc 3 bỏ được. Hai chi tiết ở 8.4 chưa có trong game: đứa nhỏ nhà Bell dừng ở bậc cửa nhìn sang (cảnh 2), và cả làng cầm đèn kéo tới (cảnh 8).
 
 | Bậc | Việc | Chỗ trong mã | Cỡ |
 |---|---|---|---|
@@ -430,13 +430,13 @@ Bậc 1 đã xong và cú lật đã đứng được. Bậc 2 làm nó sâu hơ
 | 1 | Cảnh 7: một đoạn mới `home` sau `finale`, kết thúc khi tới cửa | `[SIM]`, `[LOOP]`, bảng `MOOD` và `LAY` | xong |
 | 1 | Hình cửa sổ riêng cho nhà mình: một người đội mũ nhọn | bảng hình cửa sổ trong `village()` | xong |
 | 1 | Bảng chữ ở 8.6 | `[HUD]`, `[LOOP]` | xong |
-| 2 | Tuyết đọng trên bậc: dùng lại đống tuyết của nhà bị cầu đâm, cao dần theo đêm | `mound()` | nhỏ |
-| 2 | Hai nốt nhà mình lặng, quả châu của nhà mình tối, tới cảnh 7 | `schedule()`, `bigTree()` | nhỏ |
-| 2 | Dấu chân trẻ con: ấn vết nhỏ lên tuyết ở đầu đêm | `V.stage`, `TR.press` | nhỏ |
-| 2 | Quà trên bậc cửa, đặt bên phải cửa để không chắn chín bước | `props()` | nhỏ |
-| 2 | Viền hồng ở mép phải màn hình cho bóng ở mở đầu và bóng vay đêm 24 | `ghostMat()` | nhỏ |
-| 2 | Khựng ở bước 8, nhấc đèn, dấu số 9 hiện chậm | `ghosts()`, `pose()` | nhỏ |
-| 2 | Cầu cuối to hơn: khối lượng 6 thành 18 (việc dừng ở dấu số 6 đã xong) | `S.startFinale` | nhỏ |
+| 2 | Tuyết đọng trên bậc: dùng lại đống tuyết của nhà bị cầu đâm, cao dần theo đêm | `mound()` | xong |
+| 2 | Hai nốt nhà mình lặng, quả châu của nhà mình tối, tới cảnh 7 | `schedule()`, `bigTree()` | xong |
+| 2 | Dấu chân trẻ con: ấn vết nhỏ lên tuyết ở đầu đêm | `V.stage`, `TR.press` | xong |
+| 2 | Quà quanh bậc cửa, tối đa 9 hộp, đặt sát tường để không chắn chín bước | `props()` | xong |
+| 2 | Viền hồng ở mép phải màn hình cho bóng ở mở đầu và bóng vay đêm 24 | `ghostMat()` | xong |
+| 2 | Khựng ở bước 8, nhấc đèn, dấu số 9 hiện chậm | `ghosts()`, `pose()` | xong |
+| 2 | Cầu cuối to hơn: khối lượng 6 thành 18 và dừng ở dấu số 6 | `S.startFinale`, `balls()` | xong |
 | 3 | Đứa nhỏ dừng lại nhìn sang nhà mình | phần gia đình trong `people()` | vừa |
 | 3 | Cả làng cầm đèn kéo tới | phần gia đình trong `people()` | vừa |
 

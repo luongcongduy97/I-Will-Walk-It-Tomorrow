@@ -151,6 +151,7 @@ const DOOR = { x: 8.6, z: -4.4 };                                        // wher
 const OPENING = [[-2.4, -3.2], [-.6, -2.6], [1.6, -2.7], [3.8, -3.6], [5.6, -4.3], [7.35, -4.8]];
 const HOMEDOOR = { x: 5.85, z: -5.1 };                                     // the snow in front of the lamplighter's own door
 const MEET = { fade: 1.8, turn: 3.4, burst: 8.6, home: 10.8 };           // the last lantern: when tomorrow's self is gone, when the one at the door leaves, when morning comes back, when you may walk again (seconds)
+const HUSH = 1.2;                                                        // at the eighth step everything is dark: the first walker stops there, and so will you
 const NIGHTS = [null, { dur: 70, hold: true, late: [.4, .7] }, { dur: 80, late: [.38, .82] }, { dur: 76, late: [.28, .56, .84] }];   // late: when the next family sets out (fraction of the night)
 
 // One step of walking with wall-following: slides around houses instead of stopping at them. Used by the lamplighter and by the path you draw.
@@ -217,7 +218,7 @@ const Sim = (() => {
 
   S.reset = () => {
     uid = 0; S.night = 0; S.clock = 0; S.debts = []; S.ghosts = []; S.draw = null; S.did = {}; S.ev.length = 0;
-    S.back = 0; S.meet = S.inT = -1; S.gone = S.inside = S.scarf = false; S.pace = SPEED;
+    S.back = 0; S.meet = S.inT = -1; S.gone = S.inside = S.scarf = false; S.pace = SPEED; S.hush = 0;
     S.stats = { borrowed: 0, owed: 0, walked: 0, burst: 0, crash: 0, hit: 0 };
     S.houses = HOUSES.map(def => ({ id: def.id, def, st: 'later', rem: 0 }));
     place(DOOR.x, DOOR.z);
@@ -227,7 +228,7 @@ const Sim = (() => {
   // ---- phases ----
   S.opening = () => {
     S.reset(); S.phase = 'opening'; S.t = 0;
-    S.ghosts.push({ pts: openingPts(), s: -1.3, v: NINE, h: S.houses[0], open: true, scarf: true, notes: openingPts().map(noteAt), x: OPENING[0][0], z: OPENING[0][1], dx: 1, dz: 0 });
+    S.ghosts.push({ pts: openingPts(), s: -1.3, v: NINE, h: S.houses[0], open: true, scarf: true, dawn: true, rest: HUSH, notes: openingPts().map(noteAt), x: OPENING[0][0], z: OPENING[0][1], dx: 1, dz: 0 });
     ev('phase');
   };
   S.startNight = n => {
@@ -240,9 +241,9 @@ const Sim = (() => {
   S.startDawn = () => { S.phase = 'dawn'; S.t = 0; S.endT = -1; S.draw = null; S.ghosts = []; S.scarf = true; place(DOOR.x, DOOR.z); wake(); ev('phase'); };
   S.startFinale = () => {
     S.phase = 'finale'; S.t = 0; S.endT = -1; S.draw = null; S.ghosts = []; S.debts = S.debts.filter(d => d.st !== 'owed');
-    place(-6.4, -1.2); S.scarf = true; S.idle = S.back = 0; S.meet = S.inT = -1; S.gone = S.inside = false; S.pace = SPEED;
+    place(-6.4, -1.2); S.scarf = true; S.idle = S.back = 0; S.meet = S.inT = -1; S.gone = S.inside = false; S.pace = SPEED; S.hush = 0;
     W.x = DOOR.x; W.z = DOOR.z; W.step = W.fs = 0; W.moving = false;
-    const d = mkDebt(S.houses[0], openingPts(), 6); d.st = 'wait'; d.last = true; d.wait = d.wait0 = 1e9; S.debts.push(d); ev('phase');
+    const d = mkDebt(S.houses[0], openingPts(), 18); d.st = 'wait'; d.last = true; d.wait = d.wait0 = 1e9; S.debts.push(d); ev('phase');
   };
   S.startHome = () => { S.phase = 'home'; S.t = 0; S.idle = 0; S.meet = -1; IN.go = false; ev('home'); };   // nothing owed, nothing numbered: walk wherever you like
   function wake() {                                                      // last night's paths come due: the balls stand at their starts and roll one after another
@@ -292,7 +293,7 @@ const Sim = (() => {
     const n = clamp(D.n, 3, MAX_STEPS), pts = resample(smoothPath(D.pts), n), d = mkDebt(D.h, pts, n);
     pts[n].x = D.h.def.lx; pts[n].z = D.h.def.lz;
     S.debts.push(d); S.stats.borrowed++; S.stats.owed += n;
-    S.ghosts.push({ pts, s: 0, v: GHOST_SPEED, h: D.h, debt: d, scarf: S.night > 1, notes: d.notes, x: P.x, z: P.z, dx: 0, dz: 1 });
+    S.ghosts.push({ pts, s: 0, v: GHOST_SPEED, h: D.h, debt: d, scarf: S.night > 1, dawn: S.night > 2, notes: d.notes, x: P.x, z: P.z, dx: 0, dz: 1 });
     S.draw = null; ev('borrow', { d }); return true;
   };
 
@@ -314,7 +315,7 @@ const Sim = (() => {
   }
   function ghosts(dt) {
     for (let i = S.ghosts.length - 1; i >= 0; i--) {
-      const g = S.ghosts[i], k0 = Math.floor(g.s); g.s += g.v * dt;
+      const g = S.ghosts[i], k0 = Math.floor(g.s); if (g.rest > 0 && g.s >= 8) { g.s = 8; g.rest -= dt; } else g.s += g.v * dt;
       along(g.pts, Math.max(0, g.s), g);
       for (let k = Math.max(0, k0) + 1; k <= Math.min(Math.floor(g.s), g.pts.length - 1); k++) ev('gstep', { g, i: k, note: g.notes[k], x: g.pts[k].x, z: g.pts[k].z });
       if (g.s >= g.pts.length - 1) {
@@ -328,6 +329,7 @@ const Sim = (() => {
   function pay(d) {                                                      // stepping on the next print, in order; several debts can share a step
     let go = true;
     while (go && d.next <= d.n) {
+      if (d.last && d.next === 9 && (S.back < 8 || S.hush > 0)) return;  // the ninth print takes a moment to come back
       const p = d.pts[d.next]; go = false;
       if (hyp(P.x - p.x, P.z - p.z) < PRINT_R) {
         d.walked[d.next] = 1; S.stats.walked++; ev('step', { d, i: d.next, note: d.notes[d.next], x: p.x, z: p.z });
@@ -339,6 +341,7 @@ const Sim = (() => {
   function balls(dt) {
     for (const d of S.debts) {
       if (d.st !== 'wait' && d.st !== 'roll') continue;
+      if (d.last) { const l = hyp(P.x - d.x, P.z - d.z) || 1e-6, m = d.r * .85 + .22; if (l < m && S.meet < 0) { P.x = d.x + (P.x - d.x) / l * m; P.z = d.z + (P.z - d.z) / l * m; } }   // big, and it never knocks you down
       if (P.down <= 0) pay(d);
       d.h.rem = d.n - d.next + 1 + d.swal;
       if (d.next > d.n && !d.swal && (!d.last || S.meet >= MEET.burst)) {
@@ -350,7 +353,7 @@ const Sim = (() => {
       d.s = Math.min(d.n, d.s + v * dt); d.spd = v; along(d.pts, d.s, d);
       d.r = Math.min(2.5, ballBase(d.mass) * (1 + .55 * d.s / d.n) + .025 * d.swal);
       while (d.next <= d.n && d.next <= d.s + .15) { d.walked[d.next] = 2; d.swal++; ev('swallow', { d, i: d.next, x: d.x, z: d.z }); lead(d); }   // too late: that print is part of the ball now
-      if (P.down <= 0 && P.safe <= 0 && hyp(P.x - d.x, P.z - d.z) < d.r * .85 + .22) {
+      if (!d.last && P.down <= 0 && P.safe <= 0 && hyp(P.x - d.x, P.z - d.z) < d.r * .85 + .22) {
         const l = hyp(d.dx, d.dz) || 1, nx = -d.dz / l, nz = d.dx / l, sd = (P.x - d.x) * nx + (P.z - d.z) * nz >= 0 ? 1 : -1;
         const q = pushOut(d.x + nx * sd * (d.r + .75), d.z + nz * sd * (d.r + .75), .12, false); P.x = q.x; P.z = q.z;
         P.down = 2.2; IN.go = false; S.stats.hit++; if (S.draw) S.cancelDraw(); ev('hit', { d, side: sd });
@@ -370,11 +373,11 @@ const Sim = (() => {
   // The nine steps lead back to December 22: S.back counts how far. At the ninth the two of you share one doorstep, and one of you walks away from it.
   function meeting(dt) {
     const d = S.debts[S.debts.length - 1], t0 = S.meet;
-    if (t0 < 0) { S.back = d.next - 1; W.a = Math.atan2(P.x - W.x, P.z - W.z); if (d.next > d.n) { S.meet = 0; IN.go = P.moving = false; ev('arrive', { h: S.houses[0] }); } return; }
-    S.meet += dt; const past = t => t0 < t && S.meet >= t;
+    if (t0 < 0) { S.hush = d.next === 9 && S.back < 8 ? HUSH : Math.max(0, S.hush - dt); S.back = d.next - 1; W.a = Math.atan2(P.x - W.x, P.z - W.z); if (d.next > d.n) { S.meet = 0; IN.go = P.moving = false; ev('arrive', { h: S.houses[0] }); } return; }
+    S.meet += dt; if (!S.gone && d.st !== 'paid') P.a = Math.atan2(W.x - P.x, W.z - P.z); const past = t => t0 < t && S.meet >= t;
     if (past(MEET.fade)) { S.gone = true; W.a = Math.atan2(6.6 - W.x, -5.6 - W.z); ev('gone', { x: P.x, z: P.z }); }   // a look at the window
     if (S.meet > MEET.turn && S.meet < MEET.burst) {
-      const g = S.houses[1].def, dx = g.lx - W.x, dz = g.lz - W.z, l = hyp(dx, dz) || 1, ox = W.x, oz = W.z, q = steer(ox, oz, dx / l, dz / l, SPEED * dt, .12, false, true);
+      const dx = 5.3 - W.x, dz = 7 - W.z, l = hyp(dx, dz) || 1, ox = W.x, oz = W.z, q = steer(ox, oz, dx / l, dz / l, SPEED * dt, .12, false, true);
       W.x = q.x; W.z = q.z; W.step += hyp(W.x - ox, W.z - oz); W.a = Math.atan2(W.x - ox, W.z - oz); W.moving = true;
       if (W.step - W.fs > .62) { W.fs = W.step; W.foot ^= 1; ev('foot', { x: W.x, z: W.z, a: W.a, side: W.foot, far: W.step }); }
     }
@@ -399,7 +402,7 @@ const Sim = (() => {
     if (S.phase === 'home') { S.idle += dt; goingIn(dt); return; }
     if (S.phase !== 'night' && S.phase !== 'dawn' && S.phase !== 'finale') return;
     const slow = S.draw ? .12 : 1, sd = dt * slow; S.idle += dt;
-    if (S.draw) { P.moving = false; P.safe = Math.max(0, P.safe - sd); } else if (S.meet < 0) walk(dt);
+    if (S.draw) { P.moving = false; P.safe = Math.max(0, P.safe - sd); } else if (S.meet < 0 && S.hush <= 0) walk(dt); else P.moving = false;
     if (S.night === 3 && S.phase === 'night' && !S.scarf && P.step > .9) { S.scarf = true; ev('scarf'); }   // it hung on your own lantern post
     ghosts(dt);
     if (S.phase !== 'opening') for (const h of S.houses) if (h.st === 'open' && !S.draw && hyp(P.x - h.def.lx, P.z - h.def.lz) < LIGHT_R && !S.ghosts.some(g => g.h === h) && S.endT < 0) light(h, 'you');
@@ -503,7 +506,7 @@ const SND = (() => {
     if (pd && b === 0) for (const m of ch) { const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), f = filt('lowpass', 520 + m * 5, .4), L = dur * 6; o.type = 'triangle'; o2.type = 'sawtooth'; o.frequency.value = mtof(m); o2.frequency.value = mtof(m) * 1.004; const og = gain(.18, f); o.connect(f); o2.connect(og); f.connect(g); g.connect(music); g.connect(wet); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.021 * pd, t + L * .45); g.gain.linearRampToValueAtTime(.0001, t + L * 1.25); o.start(t); o2.start(t); o.stop(t + L * 1.3); o2.stop(t + L * 1.3); end(o, f, g); end(o2, og); }
     if (bs && b === 0) { tone(mtof(ch[0] - 12), t, .15 * bs, dur * 4, music, 'triangle', .01); } if (bs && (b === 2 || b === 4)) for (const m of ch.slice(1)) tone(mtof(m), t, .016 * bs, dur * 1.4, music, 'triangle', .006);
     if (sb && b % 2 === 0) jingle(t, sb * (b ? .75 : 1.1));
-    if (bl) for (const n of TUNE) if (n.s === sl) { const h = S.houses[n.h], T = stage === 'title'; if (T || S.isLit(h)) { if (!T && h.st === 'loan') airy(n.m, t, .8 * bl, h.def.x); else box(n.m, t, .62 * bl, h.def.x); } }
+    if (bl) for (const n of TUNE) if (n.s === sl) { const h = S.houses[n.h], T = stage === 'title'; if (T || S.isLit(h) && (n.h || S.inside)) { if (!T && h.st === 'loan') airy(n.m, t, .8 * bl, h.def.x); else box(n.m, t, .62 * bl, h.def.x); } }
     if (S.phase === 'night' && S.night > 1 && S.clock > .8 && S.clock < 1 && !S.draw && b % 2 === 0) tone(b ? 1250 : 1650, t, .02, .05, fx, 'square', .001);
   }
 
@@ -632,6 +635,9 @@ const VIEW = await (async () => {
   let tm = 0, glow, puff, sun, hemi, fill; const upd = [];
   // The last nine steps undo the three nights: each house has the step at which its light goes out, latest night first. When morning returns they come back in the order they were lit.
   const offAt = i => (!i ? 8 : i > 9 ? 1 + ((15 - i) >> 1) : i > 4 ? 4 + ((9 - i) >> 1) : 7 + ((4 - i) >> 1));
+  // which morning the lamplighter's doorstep shows: 1 = December 22 ... 4 = Christmas Day, and it runs backwards with everything else
+  const stepDay = () => (S.phase === 'title' || S.phase === 'opening' ? 0 : S.phase === 'finale' ? (S.back >= 7 ? 1 : S.back >= 4 ? 2 : S.back >= 1 ? 3 : 4) : S.phase === 'dawn' || S.phase === 'home' || S.phase === 'end' ? 4 : S.night);
+  const DRIFT = [0, 0, .5, .75, .92]; let left = [0, 0, 1, 1, 1], snapStep = true;   // snow on the step, presents beside it
   let backAt = -99, bk = 0, iceW = 0; const undone = i => S.back >= offAt(i) && (i > 0 || S.back < 9), shown = i => (S.back ? !undone(i) : !i || tm - backAt > i * .12);
   const HV = HOUSES.map((h, i) => { const r = rng(900 + i * 17); return { h, s: .97 + r() * .1, flip: r() < .5 ? -1 : 1, col: ['#a8432f', '#c98b3a', '#4f6d58', '#7d4a34', '#58708f', '#b5653a', '#8c3a40', '#6b7a4a'][(i * 5 + 2) % 8], light: [h.lx + .5, 1.5, h.lz - .32], fam: null, r }; });
 
@@ -718,9 +724,9 @@ const VIEW = await (async () => {
     const mk2 = new Kit(); mk2.smooth(.5, 0, .1, 0, SNOW, 1.5, 1, .9); mk2.smooth(.35, .55, .08, .15, SNOW, 1.3, .9, 1); mk2.smooth(.3, -.6, .08, .1, SNOW, 1.2, .9, 1); const MD = new THREE.InstancedMesh(mk2.geo(), propMat(), 16), mv = HV.map(() => 0); MD.castShadow = true; MD.frustumCulled = false; scene.add(MD);
     const q0 = new THREE.Quaternion(), e0 = new THREE.Euler(), mt = M4();
     const place = (i, k) => { const v = HV[i], s = v.s; for (const sd of [0, 1]) { const x = v.h.x + (.38 + (sd ? .47 : -.47)) * s, ang = lerp(-2.85, 0, k); e0.set(0, sd ? Math.PI - ang : ang, 0); mt.compose(V3(x, .79 * s, v.h.z + (.875 + .075) * s), q0.setFromEuler(e0), V3(s, s, s)); IM.setMatrixAt(i * 2 + sd, mt); } IM.instanceMatrix.needsUpdate = true; };
-    const mound = (i, k) => { const v = HV[i]; mt.compose(V3(v.h.x - .1, -.1, v.h.z + 1.15), q0.identity(), V3(1, 1, 1).multiplyScalar(Math.max(.001, k))); MD.setMatrixAt(i, mt); MD.instanceMatrix.needsUpdate = true; };
+    const mound = (i, k) => { const v = HV[i]; k = Math.max(.001, k); mt.compose(V3(v.h.x - (i ? .1 : .5), -.1, v.h.z + (i ? 1.15 : 1.1)), q0.identity(), i ? V3(k, k, k) : V3(k * .82, k, k * .8)); MD.setMatrixAt(i, mt); MD.instanceMatrix.needsUpdate = true; };
     HV.forEach((_, i) => { place(i, 0); mound(i, 0); });
-    upd.push(dt => { HV.forEach((v, i) => { const h = S.houses[i], was = undone(i), shut = !was && (h.st === 'out' || h.st === 'dark') ? 1 : 0, pile = !was && h.st === 'out' ? 1 : 0; if (Math.abs(sv[i] - shut) > .002) { sv[i] = damp(sv[i], shut, 5, dt); place(i, sv[i]); } if (Math.abs(mv[i] - pile) > .002) { mv[i] = damp(mv[i], pile, 7, dt); mound(i, mv[i]); } }); });
+    upd.push(dt => { HV.forEach((v, i) => { const h = S.houses[i], was = undone(i), shut = !was && (h.st === 'out' || h.st === 'dark') ? 1 : 0, pile = !i ? (S.inT >= 0 ? 0 : DRIFT[stepDay()]) : !was && h.st === 'out' ? 1 : 0; if (Math.abs(sv[i] - shut) > .002) { sv[i] = damp(sv[i], shut, 5, dt); place(i, sv[i]); } if (Math.abs(mv[i] - pile) > .002) { mv[i] = damp(mv[i], pile, 7, dt); mound(i, mv[i]); } }); });
   }
 
   // church, the big tree, the forest
@@ -761,10 +767,10 @@ const VIEW = await (async () => {
     const K = new Kit(), T = TREE; K.cyl(.26, .34, 1, T.x, .4, T.z, '#3a2820', 8); K.smooth(1.45, T.x, 0, T.z, SNOW, 1, .16, 1); const lv = 5, H = i => .95 + i * .86, Rr = i => 1.72 - i * .3;
     for (let i = 0; i < lv; i++) { K.cyl(.12, Rr(i), 1.32, T.x, H(i) + .3, T.z, i % 2 ? '#1f5a42' : '#1b4f3b', 14); K.cyl(.04, Rr(i) * .6, .56, T.x, H(i) + .7, T.z, SNOW, 14); }
     for (let i = 0; i < lv; i++) for (let k = 0; k < 15 - i * 2; k++) { const a = k / (15 - i * 2) * TAU + i * .7, r = Rr(i) * .97; K.house = 17; K.ball(.055, T.x + Math.sin(a) * r, H(i) - .3 + Math.sin(k * 2.1) * .07, T.z + Math.cos(a) * r, BULB[(k + i) % 4], 1, 1, 1, 0, 2.4, .06 + ((k * 5 + i * 3) % 13) / 14); }
-    HV.forEach((v, i) => { const l = i % 4, a = (Math.floor(i / 4) - 1.5) * .72 + (l % 2) * .34, r = Rr(l) * .84; K.house = i; K.ball(.17, T.x + Math.sin(a) * r, H(l) + .06, T.z + Math.cos(a) * r, i % 2 ? '#e23b2e' : '#f0b73c', 1, 1, 1, 2, 1.1); K.house = 16; K.ball(.172, T.x + Math.sin(a) * r, H(l) + .06, T.z + Math.cos(a) * r, i % 2 ? '#5a2226' : '#5d4a2a', .97, .97, .97, 2); });
+    HV.forEach((v, i) => { const l = i % 4, a = (Math.floor(i / 4) - 1.5) * .72 + (l % 2) * .34, r = Rr(l) * .84; K.house = i || 18; K.ball(.17, T.x + Math.sin(a) * r, H(l) + .06, T.z + Math.cos(a) * r, i % 2 ? '#e23b2e' : '#f0b73c', 1, 1, 1, 2, 1.1); K.house = 16; K.ball(.172, T.x + Math.sin(a) * r, H(l) + .06, T.z + Math.cos(a) * r, i % 2 ? '#5a2226' : '#5d4a2a', .97, .97, .97, 2); });
     const m = new THREE.Mesh(K.geo(), propMat()); m.castShadow = m.receiveShadow = true; scene.add(m);
     const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, r = i % 2 ? .2 : .46; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } const sg = new THREE.ExtrudeGeometry(s, { depth: .1, bevelEnabled: true, bevelSize: .03, bevelThickness: .04, bevelSegments: 1 }), sm = new THREE.MeshBasicNodeMaterial({ fog: false }), on = uniform(0); sm.colorNode = mix(vec3(.2, .2, .27), vec3(2.4, 1.7, .6), on); const o = new THREE.Mesh(sg, sm); o.position.set(T.x, 5.75, T.z); scene.add(o);
-    upd.push(dt => { STAR.on = damp(STAR.on, STAR.want, 1.6, dt); on.value = STAR.on; o.rotation.y = Math.sin(tm * .5) * .35 * (Opt.calm ? 0 : 1); LIT[17] = damp(LIT[17], S.phase === 'title' || S.night > 1 || S.phase === 'end' ? 1 : .75, 1, dt); });
+    upd.push(dt => { STAR.on = damp(STAR.on, STAR.want, 1.6, dt); on.value = STAR.on; o.rotation.y = Math.sin(tm * .5) * .35 * (Opt.calm ? 0 : 1); LIT[18] = damp(LIT[18], S.phase === 'title' || S.inside ? 1 : 0, 2.2, dt); LIT[17] = damp(LIT[17], S.phase === 'title' || S.night > 1 || S.phase === 'end' ? 1 : .75, 1, dt); });
   }
 
   // ---- things a rolling ball can pick up ----
@@ -778,6 +784,9 @@ const VIEW = await (async () => {
     G.log = k(q => { q.cyl(.13, .13, .75, 0, .13, 0, '#6a4632', 8, 0, Math.PI / 2); q.cyl(.12, .12, .7, 0, .13, .25, '#5b3b2a', 8, 0, Math.PI / 2); q.cyl(.12, .12, .72, 0, .33, .12, '#74503a', 8, 0, Math.PI / 2); q.box(.6, .05, .2, 0, .46, .12, SNOW); });
     G.bush = k(q => { q.ball(.3, 0, .2, 0, '#22513f', 1.2, .8, 1); q.ball(.24, .05, .36, 0, SNOW, 1.2, .55, 1); for (let i = 0; i < 4; i++) q.ball(.045, Math.sin(i * 1.7) * .28, .22 + (i % 2) * .1, .26, '#d8342a', 1, 1, 1, 0); });
     const spots = [['a', -1.6, -3.6], ['b', 2.1, -4], ['man', -6, -5.4], ['sled', 9.8, 1.6], ['log', 14, -1], ['bush', 6.6, .9], ['man', .9, 1.6], ['c', -6.2, .9], ['bush', -11.4, 1.6], ['log', -11.6, -3.2], ['sled', -1.7, 7.2], ['a', 10.6, 4.9], ['bush', 1.2, 9.9], ['man', 13.7, 8], ['b', -10.8, -.4], ['c', 5.6, 6.2], ['bush', -6.4, 5.2], ['log', 8.2, 9.8], ['a', -13.2, -2], ['man', -9.6, 6.9], ['sled', 16.2, -2.2], ['b', 2.6, 3.4], ['bush', -1.9, 2], ['c', 13, 5.7], ['a', -7.2, 7.2], ['bush', 9.4, -4.4], ['log', -16, 5.2], ['b', 6.9, 10]];
+    // presents by the lamplighter's door, one for every home that is lit. Nobody has taken them in; the older ones wear a cap of snow
+    const cap = k(q => q.smooth(.25, 0, .33, 0, SNOW, 1.12, .42, 1.12)), SP = [[6.64, -5.36], [5, -5.42], [7, -5.42], [8.22, -5.6], [4.62, -5.28], [7.33, -5.38], [8.6, -5.85], [8.2, -6.02], [4.98, -5]].map(([x, z], i) => { const o = new THREE.Mesh(G['abc'[i * 2 % 3]], mat), c = new THREE.Mesh(cap, mat); o.castShadow = true; o.add(c); o.position.set(x, 0, z); o.rotation.y = i * 1.7; scene.add(o); return { o, c, k: 0 }; });
+    upd.push(dt => { const D = stepDay(); SP.forEach((g, i) => { const w = i < left[D] ? 1 : 0; g.k = snapStep ? w : damp(g.k, w, 4, dt); g.o.visible = g.k > .02; g.o.scale.setScalar(.84 * g.k); g.c.visible = D > 2 && i < left[D - 1]; }); snapStep = false; });
     spots.forEach(([g, x, z], i) => { const o = new THREE.Mesh(G[g], mat); o.castShadow = true; scene.add(o); PROPS.push({ o, x, z, a: i * 2.4, r: g === 'man' ? .4 : .28, st: 0, v: V3(0, 0, 0), t: 0 }); }); V.propsReset();
   }
   V.propsReset = () => { for (const p of PROPS) { scene.add(p.o); p.o.position.set(p.x, 0, p.z); p.o.rotation.set(0, p.a, 0); p.o.scale.setScalar(1); p.o.visible = true; p.st = 0; } };
@@ -793,13 +802,14 @@ const VIEW = await (async () => {
     const arm2 = part(k => { k.cyl(.065, .075, .42, 0, -.17, 0, '#2d4a7c', 7); k.ball(.08, 0, -.4, 0, '#d8452f'); }); arm2.position.set(-.29, .98, .04); arm2.rotation.z = -.22;
     const tail = part(k => scarfOn(k)); tail.position.set(0, 1.08, -.1); tail.visible = false;                 // a gift from the Bell house, worn from Christmas Eve on
     const hump = part(k => { k.smooth(.34, 0, 0, 0, SNOW, 1.3, .7, 1.1); }); hump.visible = false; scene.add(g);
-    g.scale.setScalar(1.14); return { g, body, l, r, arm, arm2, hump, tail, w: 0, pose(x, z, a, dist, moving, down, dt) {
-      this.w = damp(this.w, moving ? 1 : 0, 12, dt); const s = Math.sin(dist * 4.9) * this.w; g.position.set(x, 0, z); let d = a - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); g.rotation.order = 'YXZ'; g.rotation.y += d * (1 - Math.exp(-14 * dt)); this.l.rotation.x = s * .75; this.r.rotation.x = -s * .75; this.arm2.rotation.x = -s * .6; this.body.position.y = Math.abs(Math.cos(dist * 4.9)) * .055 * this.w; this.body.rotation.z = s * .05; this.arm.position.y = .98 + this.body.position.y; this.arm.rotation.z = Math.sin(tm * 1.6) * .03; this.tail.position.y = 1.08 + this.body.position.y; this.tail.rotation.set(this.w * (.34 + Math.sin(dist * 4.9 * 2) * .07) + Math.sin(tm * 1.3) * .03, 0, s * .16 + Math.sin(tm * .9) * .04);
+    g.scale.setScalar(1.14); return { g, body, l, r, arm, arm2, hump, tail, w: 0, pose(x, z, a, dist, moving, down, dt, lift = 0) {
+      this.w = damp(this.w, moving ? 1 : 0, 12, dt); const s = Math.sin(dist * 4.9) * this.w; g.position.set(x, 0, z); let d = a - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); g.rotation.order = 'YXZ'; g.rotation.y += d * (1 - Math.exp(-14 * dt)); this.l.rotation.x = s * .75; this.r.rotation.x = -s * .75; this.arm2.rotation.x = -s * .6; this.body.position.y = Math.abs(Math.cos(dist * 4.9)) * .055 * this.w; this.body.rotation.z = s * .05; this.arm.position.y = .98 + this.body.position.y; this.arm.rotation.z = Math.sin(tm * 1.6) * .03; this.arm.rotation.x = -.3 - .35 * lift; this.arm.position.y += .42 * lift; this.tail.position.y = 1.08 + this.body.position.y; this.tail.rotation.set(this.w * (.34 + Math.sin(dist * 4.9 * 2) * .07) + Math.sin(tm * 1.3) * .03, 0, s * .16 + Math.sin(tm * .9) * .04);
       const k = this.k = damp(this.k || 0, down > .35 ? 1 : 0, down > .35 ? 16 : 7, dt); g.rotation.x = -1.35 * k; g.position.y = .2 * k; this.hump.visible = k > .02; this.hump.position.set(0, .62, .3 * k); this.hump.scale.setScalar(Math.max(.01, k)); if (k > .3) { this.l.rotation.x = Math.sin(tm * 9) * .5 * k; this.r.rotation.x = -Math.sin(tm * 9) * .5 * k; } } };
   }
-  const ghostMat = () => { const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false }), a = uniform(1), rim = pow(float(1).sub(abs(dot(normalize(normalView), normalize(positionView.negate())))), 1.4), e = attribute('aE', 'vec3'); m.colorNode = vec4(mix(vec3(.5, .78, 1), vec3(1, 1, 1), rim.mul(.7)).add(vec3(.9, .8, .5).mul(e.x.mul(.2))), rim.mul(.62).add(.3).add(e.x.mul(.1)).mul(a)); m.userData.a = a; return m; };
+  const EDGE = p => smoothstep(.12, .72, normalView.x).mul(p), PINK = vec3(1.7, .3, .24);   // Christmas morning's sun stands on the right; whoever comes from there still wears it
+  const ghostMat = () => { const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false }), a = uniform(1), rim = pow(float(1).sub(abs(dot(normalize(normalView), normalize(positionView.negate())))), 1.4), e = attribute('aE', 'vec3'); m.colorNode = vec4(mix(vec3(.5, .78, 1), vec3(1, 1, 1), rim.mul(.7)).add(vec3(.9, .8, .5).mul(e.x.mul(.2))), rim.mul(.62).add(.3).add(e.x.mul(.1)).mul(a)); const p = uniform(0), k = EDGE(p); m.colorNode = vec4(mix(m.colorNode.rgb, PINK, k), m.colorNode.a.add(k.mul(.5).mul(a))); m.userData.a = a; m.userData.p = p; return m; };
   let you, xray; const GH = [];
-  const youMat = propMat({ transparent: true }); { const a = uniform(1), rim = pow(float(1).sub(abs(dot(normalize(normalView), normalize(positionView.negate())))), 1.4); youMat.emissiveNode = youMat.emissiveNode.add(attribute('color', 'vec3').mul(.16)).mul(a.mul(.75).add(.25)).add(mix(vec3(.05, .24, .8), vec3(.5, .85, 1.2), rim).mul(float(1).sub(a))); const o = uniform(1); youMat.opacityNode = mix(rim.mul(.45).add(.5), float(1), a).mul(o); youMat.userData.a = a; youMat.userData.o = o; }
+  const youMat = propMat({ transparent: true }); { const a = uniform(1), rim = pow(float(1).sub(abs(dot(normalize(normalView), normalize(positionView.negate())))), 1.4); youMat.emissiveNode = youMat.emissiveNode.add(attribute('color', 'vec3').mul(.16)).mul(a.mul(.75).add(.25)).add(mix(vec3(.05, .24, .8), vec3(.5, .85, 1.2), rim).mul(float(1).sub(a))); const o = uniform(1), p = uniform(0), k = EDGE(p); youMat.emissiveNode = mix(youMat.emissiveNode, PINK, k.mul(float(1).sub(a)).mul(.95)).add(PINK.mul(k).mul(a).mul(.34)); youMat.userData.p = p; youMat.opacityNode = mix(rim.mul(.45).add(.5).add(k.mul(.3)), float(1), a).mul(o); youMat.userData.a = a; youMat.userData.o = o; }
   const doorMat = propMat({ transparent: true }), doorO = uniform(0); doorMat.opacityNode = doorO;
   function people() {
     you = person(youMat); xray = new THREE.Group(); const xm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, color: 0xffb95e, opacity: .55 }); xm.depthFunc = THREE.GreaterDepth; xm.depthNode = TSL.viewZToPerspectiveDepth(positionView.z.add(1.4), TSL.cameraNear, TSL.cameraFar); for (const c of [you.body, you.l, you.r, you.arm2]) { const m = new THREE.Mesh(c.geometry, xm); m.renderOrder = 6; c.add(m); } you.seen = xm;
@@ -924,8 +934,16 @@ const VIEW = await (async () => {
     U.ice.value = st === 'title' || st === 'opening' || st === 'night1' ? 0 : 1; iceW = U.ice.value; backAt = -99; STAR.want = st === 'end' ? 1 : 0; if (st === 'end') STAR.want = 1; if (st === 'title' || st === 'opening') { STAR.on = 0; }
     if (st !== 'end') { V.famClear(); V.propsReset(); if (st !== 'finale') TR.clear(); for (const b of BP) if (b.d) freeBall(b); V.propsReset(); }
     HV.forEach((v, i) => { v.home = S.isLit(S.houses[i]) && (i > 0 || st === 'end'); });                   // one house has a light and nobody in it
-    if (st === 'title' || st === 'opening' || st === 'night1') dress();
+    if (st === 'title' || st === 'opening' || st === 'night1') dress(); if (st === 'night2' || st === 'night3') visit(st === 'night3');
+    if (st !== 'end') { const lit = m => clamp(S.houses.filter(h => h.def.n > 0 && h.def.n <= m && S.isLit(h)).length, 1, 9); left = [0, 0, 1, lit(2), lit(3)]; snapStep = true; }
   };
+  // someone small came by in the night: from the Bell house to the window, two feet side by side beneath it, over to the door, and home again. On Christmas Eve they brought a grown-up along
+  function visit(both) {
+    const bell = S.isLit(S.houses[2]), row = (p, gap, r, off) => { const q = smoothPath(p.map(([x, z]) => ({ x, z }))), n = Math.round(pathLen(q) / gap), w = resample(q, n); for (let i = 1; i <= n; i++) { const a = Math.atan2(w[i].x - w[i - 1].x, w[i].z - w[i - 1].z), o = i % 2 ? off : -off; TR.press(w[i].x + Math.cos(a) * o, w[i].z - Math.sin(a) * o, r, 74, 22); } };
+    const from = bell ? [[3.1, 1.05], [4.9, .9], [5.8, -1.2], [6.6, -3.6]] : [[17, -3.3], [13, -3.7], [9.8, -3.4], [7.6, -4.1]], back = bell ? [[5.3, -3.6], [5.2, -1.4], [5.1, .5], [3.3, 1.25]] : [[6.8, -3.9], [9.6, -3], [13, -3.2], [17, -2.8]];
+    row([...from, [6.8, -4.95]], .4, .12, .09); for (const o of [-.1, .1]) for (let k = 0; k < 2; k++) TR.press(6.8 + o, -5.02, .12, 80, 24); row([[6.8, -4.95], [6.35, -4.72], [5.95, -4.92]], .36, .12, .09); row([[5.95, -4.92], ...back], .4, .12, .09);
+    if (both) { row([...from.map(([x, z]) => [x + .55, z + .35]), [7.8, -4.55]], .62, .17, .13); row([[7.8, -4.55], ...back.map(([x, z]) => [x + .6, z + .4])], .62, .17, .13); }
+  }
   function dress() { for (let i = 0; i < 46; i++) { const x = rr(-16, 16), z = rr(-5, 10); for (let k = 0; k < 14; k++) TR.press(x + k * .5 * Math.cos(i), z + k * .5 * Math.sin(i), .16, 16, 5); } }   // old, half-buried tracks: people live here
   V.on = e => {
     switch (e.t) {
@@ -943,6 +961,7 @@ const VIEW = await (async () => {
       case 'missed': { const [x, y, z] = HV[e.h.id].light; for (let i = 0; i < 8; i++) puff(x, y, z, rr(-.2, .2), rr(.3, .9), 0, 1.4, [.5, .55, .7], .5, .5, 0, 1); break; }
       case 'midnight': V.ring(); break;
       case 'scarf': for (let i = 0; i < 26; i++) { const t = i / 26, [x, y, z] = V.peg; glow(lerp(x, S.player.x, t) + rr(-.1, .1), y + Math.sin(t * Math.PI) * .5, lerp(z, S.player.z, t), rr(-.2, .2), rr(-.1, .3), rr(-.1, .1), rr(.5, .9), GOLD, .8, rr(.14, .32), 0, 1, t * .3); } break;
+      case 'enter': for (let i = 0; i < 34; i++) puff(5.9 + rr(-.55, .55), rr(.1, .5), -5.45 + rr(-.2, .3), rr(-1.8, 1.8), rr(.8, 2.8), rr(-.4, 2), rr(.7, 1.3), [.95, .95, 1], .75, rr(.35, .8), -6, 1.2); break;
       case 'inside': { HV[0].home = true; const v = HV[0].h; for (let i = 0; i < 40; i++) glow(v.x + rr(-1, 1), rr(.4, 2.4), v.z + rr(.8, 1.3), rr(-.7, .7), rr(.4, 1.9), rr(0, .9), rr(1.2, 2.4), GOLD, .8, rr(.16, .42), -.2, .8); break; }
       case 'end': break;
     }
@@ -959,21 +978,23 @@ const VIEW = await (async () => {
     });
     V.halo.needsUpdate = true;
   }
+  const raise = t => Math.sin(Math.PI * clamp((t - .45) / 1.2, 0, 1)), glance = t => Math.sin(clamp(1 - t / HUSH, 0, 1) * TAU) * .95;   // the lantern lifted once, and the look around at the eighth step: done twice, three nights apart
   function actors(dt) {
     const P = S.player, W = S.other, D = youMat.userData, fin = S.phase === 'finale' ? S.debts[S.debts.length - 1] : null; let a = P.a; const q = S.ghosts[0]; bk = damp(bk, S.back, 2.2, dt); U.ice.value = damp(U.ice.value, iceW, 1.6, dt);
     if (S.phase === 'opening' && q) a = Math.atan2(q.x - P.x, q.z - P.z); if (S.draw && S.draw.pts.length > 3) { const p = S.draw.pts[3]; a = Math.atan2(p.x - P.x, p.z - P.z); }
-    D.o.value = damp(D.o.value, S.gone || S.inside ? 0 : 1, S.inside ? 14 : 3, dt); you.g.visible = S.phase !== 'title' && D.o.value > .02; you.tail.visible = S.scarf; you.pose(P.x, P.z, a, P.step, P.moving, P.down, dt); you.g.scale.setScalar(1.14 * (S.inT < 0 ? 1 : 1 - .5 * sstep(.25, 1, S.inT))); D.a.value = damp(D.a.value, fin && fin.st !== 'paid' ? clamp(1 - (fin.next - 1) / 9, .06, 1) : 1, 4, dt); you.seen.opacity = .55 * D.a.value * D.a.value * D.o.value;
-    const wo = doorO.value = damp(doorO.value, S.back >= 4 ? 1 - sstep(5, 9.5, W.step) : 0, S.back ? 3 : 30, dt), at = wo > .5 ? W : P, gl = Math.abs(1 - 2 * wo) * (at === P ? D.o.value : 1) * (S.phase !== 'title' ? 1 : 0); V.watcher.g.visible = wo > .02; if (wo > .02) V.watcher.pose(W.x, W.z, W.a, W.step, W.moving, 0, dt);   // the warm pool of light belongs to whoever is solid
+    D.o.value = damp(D.o.value, S.gone || S.inside ? 0 : 1, S.inside ? 14 : 3, dt); you.g.visible = S.phase !== 'title' && D.o.value > .02; you.tail.visible = S.scarf; you.pose(P.x, P.z, a + (S.hush > 0 ? glance(S.hush) : 0), P.step, P.moving, P.down, dt, S.meet >= 0 && !S.gone ? raise(S.meet) : 0); you.g.scale.setScalar(1.14 * (S.inT < 0 ? 1 : 1 - .5 * sstep(.25, 1, S.inT))); D.a.value = damp(D.a.value, fin && fin.st !== 'paid' ? clamp(1 - (fin.next - 1) / 9, .06, 1) : 1, 4, dt); D.p.value = damp(D.p.value, S.phase === 'dawn' || S.phase === 'finale' || S.phase === 'home' ? 1 : 0, 2, dt); you.seen.opacity = .55 * D.a.value * D.a.value * D.o.value;
+    const wo = doorO.value = damp(doorO.value, S.back >= 4 ? 1 - sstep(5.5, 9, W.step) : 0, S.back ? 3 : 30, dt), at = wo > .5 ? W : P, gl = Math.abs(1 - 2 * wo) * (at === P ? D.o.value : 1) * (S.phase !== 'title' ? 1 : 0); V.watcher.g.visible = wo > .02; if (wo > .02) V.watcher.pose(W.x, W.z, W.a, W.step, W.moving, 0, dt);   // the warm pool of light belongs to whoever is solid
     LP[17].set(at.x + Math.sin(at.a) * .5, 1.5, at.z + Math.cos(at.a) * .5 + .15, .5 * gl); V.halo.array.set([at.x + Math.cos(at.a) * .33 + Math.sin(at.a) * .3, 1.38, at.z - Math.sin(at.a) * .33 + Math.cos(at.a) * .3, P.down <= 0 ? .42 * gl : 0], 17 * 4);
-    for (const g of S.ghosts) if (!GH.some(o => o.src === g)) { let o = GH.find(o => !o.src); if (!o) { const m = ghostMat(); o = person(m, true); o.mat = m; GH.push(o); } o.src = g; o.k = 0; o.fade = 0; o.tail.visible = !!g.scarf; }
-    for (const o of GH) { const g = o.src; if (!g) { o.g.visible = false; continue; } if (!S.ghosts.includes(g)) { o.src = null; o.g.visible = false; continue; } const run = g.s > 0 && g.s < g.pts.length - 1; o.g.visible = true; o.fade = damp(o.fade, g.open && g.s > g.pts.length + 1.2 ? 0 : 1, 3, dt); o.mat.userData.a.value = o.fade; o.pose(g.x, g.z, g.open && g.done ? Math.atan2(S.player.x - g.x, S.player.z - g.z) : Math.atan2(g.dx, g.dz), Math.max(0, g.s) * (g.open ? 1.13 : .55), run, 0, dt); if (run && !Opt.calm && R3() < .7) glow(g.x + rr(-.2, .2), rr(.3, 1.6), g.z, 0, rr(0, .3), 0, rr(.5, .9), PALE, 0, rr(.3, .6)); }
+    for (const g of S.ghosts) if (!GH.some(o => o.src === g)) { let o = GH.find(o => !o.src); if (!o) { const m = ghostMat(); o = person(m, true); o.mat = m; GH.push(o); } o.src = g; o.k = 0; o.fade = 0; o.tail.visible = !!g.scarf; o.mat.userData.p.value = g.dawn ? 1 : 0; }
+    for (const o of GH) { const g = o.src; if (!g) { o.g.visible = false; continue; } if (!S.ghosts.includes(g)) { o.src = null; o.g.visible = false; continue; } const run = g.s > 0 && g.s < g.pts.length - 1; o.g.visible = true; o.fade = damp(o.fade, g.open && g.s > g.pts.length + 1.2 ? 0 : 1, 3, dt); o.mat.userData.a.value = o.fade; o.pose(g.x, g.z, g.open && g.done ? Math.atan2(S.player.x - g.x, S.player.z - g.z) : Math.atan2(g.dx, g.dz) + (g.open && g.s === 8 ? glance(g.rest) : 0), Math.max(0, g.s) * (g.open ? 1.13 : .55), run && g.s !== 8, 0, dt, g.done ? raise((g.s - 9) / g.v) : 0); if (run && !Opt.calm && R3() < .7) glow(g.x + rr(-.2, .2), rr(.3, 1.6), g.z, 0, rr(0, .3), 0, rr(.5, .9), PALE, 0, rr(.3, .6)); }
   }
-  let nineA = .9;
+  let nineA = .9, nineZ = 1;
   function trails(dt) {
     let n = 0; const put = (p, i, num, al, k, sz) => { if (n < NP) PR.set(n++, p.x, p.z, p.h, num, al, k, sz, i % 2 ? 1 : -1); }, bs = clamp(27 / V.px, .78, 1.15);
     const heads = d => { if (!d.hd) { d.hd = true; for (let i = 0; i < d.pts.length; i++) { const a = d.pts[Math.max(0, i - 1)], b = d.pts[Math.min(d.pts.length - 1, i + 1)]; d.pts[i].h = Math.atan2(b.x - a.x, b.z - a.z); } } };
+    nineZ = damp(nineZ, S.hush > 0 ? 0 : 1, 6, dt);
     if (S.phase !== 'title') for (const d of S.debts) { if (d.st === 'paid' || d.st === 'crash') continue; heads(d); const live = d.st !== 'owed'; if (!live && d.born === undefined) d.born = S.phase + S.night; const gh = live ? null : S.ghosts.find(g => g.debt === d);
-      for (let i = 1; i <= d.n; i++) { if (!live) { if (!gh || i <= gh.s) put(d.pts[i], i, i, .5, 3, 0); continue; } const w = d.walked[i]; if (w === 2) continue; if (w) put(d.pts[i], i, i, .75, 1, 0); else put(d.pts[i], i, i, 1, 0, i === d.next ? 0 : bs); } }
+      for (let i = 1; i <= d.n; i++) { if (!live) { if (!gh || i <= gh.s) put(d.pts[i], i, i, .5, 3, 0); continue; } const w = d.walked[i]; if (w === 2) continue; if (w) put(d.pts[i], i, i, .75, 1, 0); else put(d.pts[i], i, i, d.last && i === 9 ? nineZ : 1, 0, i === d.next ? 0 : bs); } }
     if (S.night > 0 && (S.phase === 'night' || S.phase === 'between' || S.phase === 'dawn')) { nineA = damp(nineA, S.phase === 'dawn' || S.night === 3 && S.phase === 'between' ? .95 : .26 + S.night * .14, 1.2, dt); for (let i = 1; i < 10; i++) put(S.nine[i], i, i, nineA, 3, 0); } else nineA = .9;
     if (S.phase === 'opening' && S.ghosts[0]) { const g = S.ghosts[0]; for (let i = 1; i < g.pts.length && i <= g.s; i++) { const p = g.pts[i], q = g.pts[i - 1]; p.h = Math.atan2(p.x - q.x, p.z - q.z); put(p, i, i, .9, 0, 0); } }
     const D = S.draw; V.pre.visible = !!(D && D.n); if (D && D.pts.length > 1) { V.lineSet(D.pts); if (D.n > 2) { const q = resample(D.pts, D.n); for (let i = 1; i < q.length; i++) { q[i].h = Math.atan2(q[i].x - q[i - 1].x, q[i].z - q[i - 1].z); put(q[i], i, i, .95, 2, i % 5 === 0 || i === D.n ? bs * 1.05 : 0); } } const r = ballBase(D.mass); V.pre.scale.setScalar(r); V.pre.position.set(S.player.x, r * .9, S.player.z); } else V.lineSet([]);
@@ -1063,7 +1084,7 @@ const HUD = (() => {
       for (const b of S.active()) {
         const left = b.n - b.next + 1 + b.swal;
         if (!b.last) tag('b' + b.id, 'ball', b.st === 'wait' ? `rolls in ${Math.max(1, Math.ceil(b.wait))}` : left + ' to go', b.x, b.r * 2 + .35, b.z);
-        if (b.next <= b.n) { const p = b.pts[b.next]; tag('n' + b.id, 'next', String(b.next), p.x, .55, p.z); }
+        if (b.next <= b.n && !(b.last && S.hush > 0)) { const p = b.pts[b.next]; tag('n' + b.id, 'next', String(b.next), p.x, .55, p.z); }
       }
     }
     for (const [k, t] of pool) if (!t.used) { t.e.remove(); pool.delete(k); }
