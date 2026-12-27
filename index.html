@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>I'll Walk It Tomorrow</title>
+<meta name="description" content="Light every home before midnight. When you can't make it, borrow tomorrow's footsteps. Then outrun the snowball.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23ff9d3c'/%3E%3Ccircle cx='16' cy='18' r='8' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Almendra:wght@700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" media="print" onload="this.media='all'">
+<style>
+:root{--ink:#0a1430;--ink2:#14234a;--snow:#f4f7ff;--dim:#c3d0ee;--warm:#ffb95e;--loan:#bfe6ff;--red:#ff8d7d;--pad:max(12px,env(safe-area-inset-left));--ui:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--ttl:"Almendra","Palatino Linotype",Palatino,Georgia,serif}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--snow);font:16px/1.4 var(--ui);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#c,#c canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,transparent 52%,rgba(5,10,30,.55) 100%)}
+button{font:700 16px/1.2 var(--ui);color:var(--snow);background:rgba(16,28,64,.86);border:2px solid rgba(195,208,238,.38);border-radius:12px;min-height:46px;padding:10px 18px;cursor:pointer}
+button:hover{border-color:var(--warm)}button:focus-visible{outline:3px solid var(--warm);outline-offset:2px}
+button.go{background:var(--warm);color:#1a1206;border-color:var(--warm)}button.go:hover{background:#ffcd85}
+[hidden]{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .4s}#hud.on{opacity:1}#hud button{pointer-events:auto}
+.pane{background:rgba(10,20,48,.8);border-radius:14px;padding:8px 12px}
+#goal{position:absolute;left:var(--pad);top:12px;max-width:min(46vw,420px)}
+#goal b{display:block;font:700 19px/1.15 var(--ttl);letter-spacing:.2px}
+#chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.chip{position:relative;width:32px;height:32px;border-radius:50%;border:2px solid var(--dim);display:grid;place-items:center;color:var(--dim)}
+.chip svg{width:19px;height:19px}.chip.lit{background:var(--warm);border-color:var(--warm);color:#231704}
+.chip.loan{border:2px dashed var(--loan);color:var(--loan)}.chip.dark::after,.chip.out::after{content:"";position:absolute;left:-3px;right:-3px;top:50%;height:3px;margin-top:-1.5px;background:var(--red);transform:rotate(-45deg)}
+.chip.dark,.chip.out{color:#8d9cc4;border-color:#8d9cc4}.chip.wait{border-style:dotted;font:700 16px/1 var(--ui)}
+#owed{margin-top:7px;font-size:15px;color:var(--loan);display:flex;align-items:center;gap:7px}#owed i{display:inline-block;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#b9d2f3 70%);flex:none}
+#clock{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:10px}
+#clock svg{width:46px;height:46px;flex:none}#ctime{font:700 21px/1 var(--ui);font-variant-numeric:tabular-nums}
+#cbar{position:relative;width:min(20vw,190px);height:9px;border-radius:5px;background:rgba(195,208,238,.25);margin-top:7px}
+#cbar i{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:0 0;border-radius:5px;background:var(--warm)}
+#cbar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--snow);opacity:.75}
+#clock.late #ctime::after{content:" to midnight";font-size:15px;color:var(--warm)}
+#btns{position:absolute;right:max(12px,env(safe-area-inset-right));top:12px;display:flex;gap:8px}#btns button{width:46px;padding:0;display:grid;place-items:center}#btns svg{width:22px;height:22px}
+#hint{position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(620px,calc(100vw - 24px));text-align:center;font-size:18px;line-height:1.35;padding:10px 18px;opacity:0;transition:opacity .3s;width:max-content}#hint.on{opacity:1}
+#act{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:flex;gap:8px}
+#act kbd,.how kbd{font:700 13px/1 var(--ui);border:1px solid currentColor;border-radius:5px;padding:2px 5px;opacity:.85}
+#tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;will-change:transform;white-space:nowrap;display:flex;align-items:center;gap:5px;border-radius:999px;font:700 16px/1 var(--ui);padding:5px 9px;background:rgba(10,20,48,.86);border:2px solid var(--dim)}
+.tag svg{width:20px;height:20px}.tag.open{color:var(--snow);border-color:var(--snow)}.tag.loan{color:var(--loan);border:2px dashed var(--loan)}.tag.soon{padding:4px 8px;border:2px dotted var(--dim);color:var(--dim);font-size:14px}
+.tag.out{color:#c6cfe6;border-color:var(--red)}.tag.ball{background:#f4f7ff;color:#15244c;border-color:#8fb4e6;font-size:17px}.tag.next{background:var(--loan);color:#0d1a3c;border-color:#fff;font-size:20px;padding:6px 11px}
+.tag.lit{color:#231704;background:var(--warm);border-color:var(--warm)}.tag.you{font-size:14px;padding:4px 9px}
+#cost{position:absolute;left:0;top:0;background:rgba(8,16,42,.94);border:2px solid var(--loan);border-radius:14px;padding:9px 13px;display:none;will-change:transform;min-width:212px}
+#cost p{font-size:15px;color:var(--dim)}#cost .now{color:var(--warm);font-weight:700}#cost .owe{font:700 23px/1.2 var(--ui);color:var(--loan)}#cost .sz{display:flex;align-items:center;gap:7px;margin-top:3px;color:var(--snow)}#cost .sz i{display:inline-block;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#b9d2f3 70%);flex:none}
+.scr{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s;overflow:auto}
+.scr.on{opacity:1;visibility:visible}
+h1{font:700 clamp(42px,8.4vw,92px)/.98 var(--ttl);letter-spacing:-.5px;text-wrap:balance;text-shadow:0 3px 24px rgba(4,8,26,.8)}
+h2{font:700 clamp(32px,5vw,54px)/1.05 var(--ttl);text-wrap:balance}
+#title{align-items:flex-end;justify-content:flex-start;background:linear-gradient(0deg,rgba(6,12,34,.92) 0%,rgba(6,12,34,.45) 46%,transparent 75%)}
+#title>div{max-width:760px;padding:0 clamp(4px,3vw,44px) clamp(6px,3vh,34px)}
+#title p{font-size:19px;color:var(--snow);margin:12px 0 18px;max-width:34em}.row{display:flex;flex-wrap:wrap;gap:10px}
+.how{margin-top:16px!important;font-size:15px!important;color:var(--dim)!important}
+#card{background:rgba(6,12,34,.66);text-align:center}#card p{font-size:21px;margin-top:12px;max-width:30em;text-wrap:balance}#card .big{color:var(--loan);font-weight:700}#card .sk{font-size:15px;color:var(--dim);margin-top:22px}
+#pause{background:rgba(6,12,34,.8)}.box{width:min(430px,100%);display:grid;gap:10px;margin:auto}.box h2{margin-bottom:4px}.box label{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:46px;padding:0 4px;font-size:17px}
+input[type=range]{width:170px;accent-color:var(--warm);height:28px}input[type=checkbox]{width:26px;height:26px;accent-color:var(--warm)}select{font:700 16px var(--ui);background:var(--ink2);color:var(--snow);border:2px solid rgba(195,208,238,.38);border-radius:10px;min-height:44px;padding:0 10px}
+#end{align-items:flex-end;background:linear-gradient(0deg,rgba(6,12,34,.9),rgba(6,12,34,.2) 60%,transparent)}#end>div{max-width:720px;text-align:center;padding-bottom:clamp(4px,3vh,30px)}#end p{font-size:20px;margin-top:10px}#end .st{color:var(--dim);font-size:16px}#end .row{justify-content:center;margin-top:18px}
+#cap{position:fixed;left:0;right:0;bottom:12vh;text-align:center;font:700 clamp(24px,3.6vw,38px)/1.2 var(--ttl);text-shadow:0 2px 14px #050a1e,0 0 3px #050a1e;opacity:0;transition:opacity .8s;pointer-events:none;padding:0 20px;text-wrap:balance}#cap.on{opacity:1}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--ink);transition:opacity .7s;z-index:9;text-align:center;padding:24px}#load.out{opacity:0;pointer-events:none}#load div{font:700 30px var(--ttl)}#load p{margin-top:10px;color:var(--dim);max-width:32em}
+#dbg{position:fixed;left:8px;bottom:8px;font:12px/1.35 monospace;background:#000a;color:#9fe;padding:4px 8px;border-radius:6px;pointer-events:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:760px),(max-height:480px){#goal b{font-size:16px}.chip{width:27px;height:27px}.chip svg{width:16px;height:16px}.pane{padding:6px 9px}#clock svg{width:34px;height:34px}#ctime{font-size:17px}#cbar{width:92px;height:7px}#hint{font-size:16px;padding:8px 13px}.tag{font-size:14px;padding:4px 7px}.tag svg{width:17px;height:17px}#title p{font-size:16px;margin:8px 0 12px}.how{font-size:14px!important;margin-top:10px!important}#owed{font-size:14px}}
+@media(max-width:760px) and (orientation:portrait){#clock{left:auto;right:12px;top:66px;transform:none}#goal{max-width:62vw}#hint{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 58px)}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+body.calm *{transition-duration:.01s!important}
+</style>
+</head>
+<body>
+<div id="c"></div><div id="vig"></div>
+<div id="tags" aria-hidden="true"></div>
+<div id="hud">
+  <div id="goal" class="pane"><b id="gname"></b><div id="chips"></div><div id="owed" hidden></div></div>
+  <div id="clock" class="pane"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21.5" fill="#f4f7ff"/><g stroke="#14234a" stroke-width="2.4" stroke-linecap="round"><path d="M24 5v4M24 39v4M5 24h4M39 24h4" /><path id="hh" d="M24 25V14.500" stroke-width="3.6"/><path id="mh" d="M24 26V8.500"/></g></svg><div><div id="ctime">9:00</div><div id="cbar"><i></i></div></div></div>
+  <div id="btns"><button id="b-mute" aria-label="Mute sound"></button><button id="b-pause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
+  <div id="cost"><p class="now"></p><p class="owe"></p><p class="sz"></p><p class="ps"></p></div>
+  <div id="hint" class="pane" role="status"></div>
+  <div id="act"><button id="b-no" hidden>Cancel</button><button id="b-ok" class="go" hidden>Borrow it</button><button id="b-borrow">Borrow <kbd>Space</kbd></button></div>
+</div>
+<div id="cap" role="status"></div>
+<div id="title" class="scr"><div><h1>I'll Walk It Tomorrow</h1><p>Three nights to Christmas. Light every home before midnight. If you can't make it, borrow tomorrow's footsteps.</p><div class="row"><button id="b-cont" class="go" hidden>Continue</button><button id="b-new" class="go">Start walking</button><button id="b-set">Options</button></div><p class="how">Walk: <kbd>WASD</kbd> <kbd>arrows</kbd> or tap the snow. Borrow: drag from yourself to a house, or <kbd>Space</kbd>. Best with sound.</p></div></div>
+<div id="card" class="scr"><div><h2></h2><p class="big"></p><p class="tx"></p><p class="sk">Click or press any key</p></div></div>
+<div id="pause" class="scr" role="dialog" aria-label="Paused"><div class="box"><h2 id="ptitle">Paused</h2><button id="p-go" class="go">Resume</button><label>Volume <input id="o-vol" type="range" min="0" max="100" step="5"></label><label>Mute <input id="o-mute" type="checkbox"></label><label>Reduce motion <input id="o-calm" type="checkbox"></label><label>Graphics <select id="o-gfx"><option value="auto">Auto</option><option value="high">High</option><option value="low">Low</option></select></label><button id="p-re">Restart this night</button><button id="p-quit">Back to title</button></div></div>
+<div id="end" class="scr"><div><h2></h2><p class="e1"></p><p class="st"></p><div class="row"><button id="b-again" class="go">Play again</button></div></div></div>
+<div id="load"><div>I'll Walk It Tomorrow<p id="ltxt">Snow is falling…</p></div></div>
+<noscript>This game needs JavaScript.</noscript>
+<script>
+"use strict";
+// House symbols, drawn by hand as SVG paths (24 x 24). The same shapes are used in the HUD, on the tags and on the signs in the village.
+const GLYPH = {
+  home: 'M12 3l10 8.500h-3V21h-5v-6h-4v6H5v-9.500H2z',
+  star: 'M12 2l3 6.600 7.200.800-5.400 4.900 1.500 7.100L12 17.800 5.700 21.400l1.500-7.100L1.800 9.400 9 8.600z',
+  bell: 'M12 2.500a1.500 1.500 0 0 1 1.500 1.600c2.600.700 4 2.900 4 5.700 0 4 1 5.400 2.700 7H3.800c1.700-1.600 2.700-3 2.700-7 0-2.800 1.400-5 4-5.700A1.500 1.500 0 0 1 12 2.500zM9.400 18.200h5.200a2.600 2.600 0 0 1-5.200 0z',
+  fir: 'M12 1.500l5 6.200h-2.500l4.200 5.200h-2.900l4.500 5.300h-6.900V22h-2.800v-3.800H3.700l4.500-5.300H5.300l4.200-5.200H7z',
+  fish: 'M1.500 12c3-4.500 7-6.300 10.800-6.300 3 0 5.200 1.500 6.300 3.200L22.500 6v12l-3.900-2.900c-1.100 1.700-3.300 3.200-6.300 3.200C8.500 18.300 4.500 16.500 1.500 12zm5.600-2.400a1.400 1.400 0 1 0 .01 0z',
+  moon: 'M14.500 2.500a9.700 9.700 0 1 0 7 14A8.600 8.600 0 0 1 14.500 2.500z',
+  heart: 'M12 21.500C5 16 2 12.300 2 8.400 2 5.300 4.300 3 7.200 3c2 0 3.800 1.100 4.800 2.900C13 4.100 14.800 3 16.800 3 19.700 3 22 5.300 22 8.400c0 3.900-3 7.600-10 13.100z',
+  bird: 'M2 12.500c3.500.300 4.300-5 8.800-5.200.500-2.400 2.200-3.800 4.300-3.800 1.900 0 3.200 1 3.700 2.700L22.500 8l-3.300 1.500c.1 5.500-3.700 9.500-9 9.500-4.300 0-7.200-2.200-8.200-6.500zm13.300-6.600a1 1 0 1 0 .01 0z',
+  key: 'M7.300 6.800a5.200 5.200 0 1 0 4.900 6.900H15v3.300h3.200v-3.300h3.300v-3.400h-9.300a5.200 5.200 0 0 0-4.900-3.500zm0 3.500a1.700 1.700 0 1 1-.01 0z',
+  crown: 'M2 6.500l5.200 4.200L12 3.500l4.800 7.200L22 6.500 20 17H4zM4 18.500h16V21H4z',
+  cup: 'M3.500 6h14v1.800h1.700c2 0 3.300 1.300 3.300 3.200 0 2.200-1.700 3.700-4.200 3.700h-1.200c-1 2.200-3.200 3.300-6.600 3.300-4.700 0-7-2-7-6zm14 4v2.500h1c.9 0 1.600-.5 1.600-1.300 0-.7-.5-1.200-1.300-1.200zM3 19.500h15v2H3z',
+  candle: 'M8.500 10.500h7V22h-7zM12 1c2.200 2.700 2.900 4 2.900 5.400A2.900 2.900 0 0 1 12 9.300a2.900 2.900 0 0 1-2.900-2.900C9.100 5 9.800 3.700 12 1z',
+  mitten: 'M5.500 2.500h9v9.300c.4-1.700 1.600-2.700 3-2.700 1.700 0 2.900 1.200 2.900 2.900 0 3-2.600 4.800-5.900 5.500H5.500zM5.500 19h9v2.800h-9z',
+  boot: 'M7 2h7.500v9.500l5 2.300c1.800.8 2.700 2.200 2.700 4V21H7zM7 3.800h7.500v2H7z',
+  holly: 'M11.800 12C9.300 6 4.800 5.600 2 7.700c1.100 1 1.200 2.200.6 3.600 1.600.2 2.200 1.200 2.100 2.800 2.600.4 5.200.200 7.100-2.100zm.4 0c2.500-6 7-6.400 9.800-4.300-1.100 1-1.200 2.200-.6 3.600-1.600.2-2.200 1.200-2.100 2.800-2.600.4-5.200.200-7.100-2.100zM9.300 17a2.700 2.700 0 1 1 5.400 0 2.700 2.700 0 0 1-5.400 0z',
+  flake: 'M11 1.500h2v21h-2zM3.400 7.900l1-1.700L20.600 16.100l-1 1.700zM19.600 6.200l1 1.700L4.400 17.800l-1-1.700zM8.300 2.900l1.200-1.200L12 4.200l2.500-2.500 1.200 1.200L12 6.600zM8.300 21.100l3.700-3.700 3.700 3.700-1.200 1.200-2.500-2.500-2.500 2.500z',
+};
+const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${GLYPH[k]}"/></svg>`;
+// ===== [CORE] small helpers =====
+const TAU = Math.PI * 2, hyp = Math.hypot;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt);           // frame-rate independent easing
+const rng = seed => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+// ===== [SIM] rules only: no DOM, no graphics, no sound. One unit = one step. +z points at the camera. =====
+const MAP = { X: 17, Z0: -6.6, Z1: 10.8 };
+const RIVER = { x: -18.5, z: 13, r: 10.2, w: 1.2 };                       // an arc: the same numbers drive collision and the ice shader
+const riverD = (x, z) => Math.abs(hyp(x - RIVER.x, z - RIVER.z) - RIVER.r) - RIVER.w;   // < 0 inside the stream
+const SPEED = 2.8, GHOST_SPEED = 7.5, LIGHT_R = 1.2, PRINT_R = .9, MAX_STEPS = 80, HOUSE_R = 1.45, INTEREST = 4;
+const HOLD_AT = 178 / 180;                                               // the first night's clock waits at 11:58
+// One list, one order: index = house id = which bells it owns in the village song. n: the night it needs its lantern (0 = the lamplighter's own).
+const HOUSES = [
+  { k: 'home', name: 'your own', n: 0, x: 6.4, z: -6.6 },
+  { k: 'star', name: 'Star', n: 1, x: -8.9, z: -3.6 }, { k: 'bell', name: 'Bell', n: 1, x: 3.6, z: -.6 }, { k: 'fir', name: 'Fir', n: 1, x: 11.2, z: -1.6, late: 1 }, { k: 'fish', name: 'Fish', n: 1, x: -14.3, z: 8, late: 2 },
+  { k: 'moon', name: 'Moon', n: 2, x: 7.3, z: 3.6 }, { k: 'heart', name: 'Heart', n: 2, x: -8.6, z: 2.6 }, { k: 'bird', name: 'Bird', n: 2, x: -4.2, z: 8.2 }, { k: 'key', name: 'Key', n: 2, x: 15, z: 3.2, late: 1 }, { k: 'crown', name: 'Crown', n: 2, x: -14.2, z: .6, late: 1 },
+  { k: 'cup', name: 'Cup', n: 3, x: -.3, z: 4.2 }, { k: 'candle', name: 'Candle', n: 3, x: 11.2, z: 8 }, { k: 'mitten', name: 'Mitten', n: 3, x: -4.2, z: -.2 }, { k: 'boot', name: 'Boot', n: 3, x: 3.9, z: 8.4, late: 1 }, { k: 'holly', name: 'Holly', n: 3, x: -15, z: -5.2, late: 1 }, { k: 'flake', name: 'Snowflake', n: 3, x: 14.6, z: -5.8, late: 1 },
+];   // late: that family only sets out during the night
+HOUSES.forEach((h, i) => { h.id = i; h.lx = h.x + .95; h.lz = h.z + 1.8; });   // lx, lz: the lantern by the door, where you stand to light it
+const TREE = { x: 0, z: -6, r: 1.5 };
+const OBST = [...HOUSES.map(h => ({ x: h.x, z: h.z, r: HOUSE_R })), TREE];
+const DOOR = { x: 8.6, z: -4.4 };                                        // where the lamplighter starts every night
+const OPENING = [[-2.4, -3.2], [-.6, -2.6], [1.6, -2.7], [3.8, -3.6], [5.6, -4.3], [7.35, -4.8]];
+const NIGHTS = [null, { dur: 70, hold: true, late: [.4, .7] }, { dur: 72, late: [.36, .68] }, { dur: 68, late: [.26, .48, .7] }];   // late: when the next family sets out (fraction of the night)
+
+// One step of walking with wall-following: slides around houses instead of stopping at them. Used by the lamplighter and by the path you draw.
+const _st = { x: 0, z: 0 };
+function steer(x, z, dx, dz, step, pad, river, auto) {
+  const bend = (ox, oz, r) => {
+    const ax = ox - x, az = oz - z, d = hyp(ax, az) || 1e-6;
+    if (d > r + step) return;
+    const nx = ax / d, nz = az / d, k = dx * nx + dz * nz;
+    if (k <= 0) return;
+    let tx = dx - nx * k, tz = dz - nz * k, l = hyp(tx, tz);
+    if (l < .12) { tx = -nz; tz = nx; l = 1; }
+    if (auto && tz < 0 && oz - r < MAP.Z0 && z < oz + r * .8) { tx = -tx; tz = -tz; }   // no way round the back of the top row: take the front
+    dx = tx / l; dz = tz / l;
+  };
+  for (const o of OBST) bend(o.x, o.z, o.r + pad);
+  if (river) bend(RIVER.x, RIVER.z, RIVER.r + RIVER.w + pad);
+  x += dx * step; z += dz * step;
+  return pushOut(x, z, pad, river);
+}
+function pushOut(x, z, pad, river) {
+  const out = (ox, oz, r) => { const ax = x - ox, az = z - oz, d = hyp(ax, az) || 1e-6; if (d < r) { x = ox + ax / d * r; z = oz + az / d * r; } };
+  for (const o of OBST) out(o.x, o.z, o.r + pad);
+  if (river) out(RIVER.x, RIVER.z, RIVER.r + RIVER.w + pad);
+  _st.x = clamp(x, -MAP.X, MAP.X); _st.z = clamp(z, MAP.Z0, MAP.Z1);
+  return _st;
+}
+const pathLen = p => { let l = 0; for (let i = 1; i < p.length; i++) l += hyp(p[i].x - p[i - 1].x, p[i].z - p[i - 1].z); return l; };
+function resample(p, n) {                                                // n + 1 points, evenly spaced: [start, step 1, ..., step n]
+  const L = pathLen(p), out = [{ x: p[0].x, z: p[0].z }]; let seg = 0, acc = 0;
+  for (let i = 1; i <= n; i++) {
+    const want = L * i / n;
+    while (seg < p.length - 2) { const d = hyp(p[seg + 1].x - p[seg].x, p[seg + 1].z - p[seg].z); if (acc + d >= want) break; acc += d; seg++; }
+    const a = p[seg], b = p[seg + 1], d = hyp(b.x - a.x, b.z - a.z) || 1e-6, t = clamp((want - acc) / d, 0, 1);
+    out.push({ x: lerp(a.x, b.x, t), z: lerp(a.z, b.z, t) });
+  }
+  return out;
+}
+function smoothPath(p) {                                                 // two passes of corner cutting; ends stay where they are
+  for (let k = 0; k < 2 && p.length > 2; k++) { const q = [p[0]]; for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1]; q.push({ x: a.x * .75 + b.x * .25, z: a.z * .75 + b.z * .25 }, { x: a.x * .25 + b.x * .75, z: a.z * .25 + b.z * .75 }); } q.push(p[p.length - 1]); p = q; }
+  return p.map(o => { const s = pushOut(o.x, o.z, .1, false); return { x: s.x, z: s.z }; });
+}
+const along = (pts, s, o) => { const i = clamp(Math.floor(s), 0, pts.length - 2), t = clamp(s - i, 0, 1), a = pts[i], b = pts[i + 1]; o.x = lerp(a.x, b.x, t); o.z = lerp(a.z, b.z, t); o.dx = b.x - a.x; o.dz = b.z - a.z; return o; };
+const noteAt = (p, i) => clamp(Math.round((9 - p.z) * .42 + 1.6 * Math.sin(p.x * .5) + (i % 4 === 3 ? 1 : 0)), 0, 12);   // a step's place on the map is its note
+const ballBase = m => clamp(.42 + .03 * m, .5, 1.75);
+const ballWord = m => (m < 12 ? 'small' : m < 22 ? 'medium' : m < 36 ? 'big' : 'huge');
+
+const Sim = (() => {
+  const S = { phase: 'title', night: 0, t: 0, clock: 0, ev: [], houses: [], debts: [], ghosts: [], draw: null, stats: null, wait: 0, idle: 0, endT: -1, did: {} };
+  const P = S.player = { x: DOOR.x, z: DOOR.z, a: Math.PI, moving: false, down: 0, safe: 0, step: 0, foot: 0, fx: 0, fz: 0 };
+  const IN = S.input = { dx: 0, dz: 0, tx: 0, tz: 0, go: false };
+  let uid = 0;
+  const ev = (t, o) => { S.ev.push(Object.assign({ t }, o)); };
+  const tonight = () => S.houses.filter(h => h.def.n === S.night);
+  const isLit = h => h.st === 'lit' || h.st === 'loan';
+
+  const mkDebt = (h, pts, mass, carry) => ({ id: ++uid, h, pts, n: pts.length - 1, walked: new Uint8Array(pts.length), next: 1, swal: 0, mass, carry: carry || 0, st: 'owed', wait: 0, wait0: 1, s: 0, r: ballBase(mass), x: pts[0].x, z: pts[0].z, dx: 0, dz: 1, notes: pts.map(noteAt) });
+  const openingPts = () => resample(smoothPath(OPENING.map(p => ({ x: p[0], z: p[1] }))), 9);
+
+  S.reset = () => {
+    uid = 0; S.night = 0; S.clock = 0; S.debts = []; S.ghosts = []; S.draw = null; S.did = {}; S.ev.length = 0;
+    S.stats = { borrowed: 0, owed: 0, walked: 0, burst: 0, crash: 0, hit: 0 };
+    S.houses = HOUSES.map(def => ({ id: def.id, def, st: 'later', rem: 0 }));
+    place(DOOR.x, DOOR.z);
+  };
+  const place = (x, z) => { P.x = x; P.z = z; P.a = Math.PI; P.down = P.safe = P.step = 0; P.fx = x; P.fz = z; P.moving = false; IN.dx = IN.dz = 0; IN.go = false; };
+
+  // ---- phases ----
+  S.opening = () => {
+    S.reset(); S.phase = 'opening'; S.t = 0;
+    S.ghosts.push({ pts: openingPts(), s: -2.2, v: 2.1, h: S.houses[0], open: true, notes: openingPts().map(noteAt), x: OPENING[0][0], z: OPENING[0][1], dx: 1, dz: 0 });
+    ev('phase');
+  };
+  S.startNight = n => {
+    S.night = n; S.phase = 'night'; S.t = 0; S.clock = 0; S.endT = -1; S.draw = null; S.ghosts = []; S.idle = 0;
+    place(DOOR.x, DOOR.z);
+    for (const h of S.houses) if (h.st === 'later' && h.def.n === n && !h.def.late) h.st = 'open';
+    S.lateI = 0; S.rung = false;
+    wake(); ev('phase');
+  };
+  S.startDawn = () => { S.phase = 'dawn'; S.t = 0; S.endT = -1; S.draw = null; S.ghosts = []; place(DOOR.x, DOOR.z); wake(); ev('phase'); };
+  S.startFinale = () => {
+    S.phase = 'finale'; S.t = 0; S.endT = -1; S.draw = null; S.ghosts = []; S.debts = S.debts.filter(d => d.st !== 'owed');
+    place(-6.4, -1.2);
+    const d = mkDebt(S.houses[0], openingPts(), 6); d.st = 'wait'; d.last = true; d.wait = d.wait0 = 1e9; S.debts.push(d); ev('phase');
+  };
+  function wake() {                                                      // last night's paths come due: the balls stand at their starts and roll one after another
+    S.debts = S.debts.filter(d => d.st === 'owed');
+    S.debts.forEach((d, i) => { d.st = 'wait'; d.wait = d.wait0 = (i ? S.debts[0].wait0 + i * Math.min(S.phase === 'dawn' ? 9 : 8, 60 / S.debts.length) : 5 + hyp(d.pts[0].x - P.x, d.pts[0].z - P.z) / SPEED * 1.25); });
+  }
+  S.owedSteps = () => S.debts.reduce((a, d) => a + (d.st === 'owed' ? d.n : 0), 0);
+  S.owedCount = () => S.debts.filter(d => d.st === 'owed').length;
+  S.active = () => S.debts.filter(d => d.st === 'wait' || d.st === 'roll');
+  S.litCount = () => S.houses.filter(isLit).length;
+  S.isLit = isLit;
+  S.canBorrow = () => S.phase === 'night' && S.endT < 0 && P.down <= 0;
+  S.targets = () => (S.phase === 'night' ? S.houses.filter(h => h.st === 'open' && !S.ghosts.some(g => g.h === h)) : []);
+  S.pending = () => (S.phase === 'night' ? S.houses.filter(h => h.st === 'later' && h.def.n === S.night) : []);
+  S.lastFar = () => { const l = S.targets(); return S.night === 1 && l.length === 1 && l[0].def.k === 'fish'; };
+
+  // ---- drawing a borrowed walk ----
+  S.startDraw = () => { if (!S.canBorrow()) return false; IN.go = false; IN.dx = IN.dz = 0; P.moving = false; S.draw = { pts: [{ x: P.x, z: P.z }], len: 0, n: 0, h: null, pass: 0, mass: 0, full: false }; ev('draw'); return true; };
+  S.cancelDraw = () => { if (S.draw) { S.draw = null; ev('undraw'); } };
+  S.drawTo = (x, z, snap) => {
+    const D = S.draw; if (!D) return;
+    let goal = null, gd = snap == null ? 1.7 : snap;
+    for (const h of S.targets()) { const d = hyp(h.def.lx - x, h.def.lz - z), d2 = hyp(h.def.x - x, h.def.z - z); const m = Math.min(d, d2 * .95); if (m < gd) { gd = m; goal = h; } }
+    if (goal) { x = goal.def.lx; z = goal.def.lz; }
+    const p = D.pts; D.full = false;
+    for (let i = 0; i < 480; i++) {
+      const a = p[p.length - 1], dx = x - a.x, dz = z - a.z, l = hyp(dx, dz);
+      if (l < .06) break;
+      if (D.len >= MAX_STEPS) { D.full = true; if (p.length > 1 && !near(p, x, z)) break; }
+      const q = steer(a.x, a.z, dx / l, dz / l, Math.min(.25, l), .1, false, true);
+      if (hyp(q.x - a.x, q.z - a.z) < .02) break;
+      let cut = -1; for (let k = p.length - 4; k >= Math.max(0, p.length - 16); k--) if (hyp(p[k].x - q.x, p[k].z - q.z) < .19) cut = k;   // dragging back along the line shortens it
+      if (cut >= 0) p.length = cut + 1; else p.push({ x: q.x, z: q.z });
+      D.len = pathLen(p);
+    }
+    const e = p[p.length - 1]; D.h = goal && hyp(e.x - goal.def.lx, e.z - goal.def.lz) < .35 ? goal : null;
+    D.n = Math.max(D.len > .5 ? 3 : 0, Math.round(D.len)); D.mass = D.n; D.pass = 0;
+    if (S.night < 3) for (const h of S.houses) if (h.def.n === S.night + 1 && !h.def.late && p.some(o => hyp(o.x - h.def.lx, o.z - h.def.lz) < LIGHT_R)) D.pass++;
+  };
+  const near = (p, x, z) => { for (let k = Math.max(0, p.length - 16); k < p.length - 3; k++) if (hyp(p[k].x - x, p[k].z - z) < .6) return true; return false; };
+  S.routeTo = h => { if (!S.draw && !S.startDraw()) return; S.draw.pts.length = 1; S.draw.len = 0; S.drawTo(h.def.lx, h.def.lz, .5); };
+  S.commitDraw = () => {
+    const D = S.draw; if (!D || !D.h || D.n < 1) { S.cancelDraw(); return false; }
+    const n = clamp(D.n, 3, MAX_STEPS), pts = resample(smoothPath(D.pts), n), d = mkDebt(D.h, pts, n);
+    pts[n].x = D.h.def.lx; pts[n].z = D.h.def.lz;
+    S.debts.push(d); S.stats.borrowed++; S.stats.owed += n;
+    S.ghosts.push({ pts, s: 0, v: GHOST_SPEED, h: D.h, debt: d, notes: d.notes, x: P.x, z: P.z, dx: 0, dz: 1 });
+    S.draw = null; ev('borrow', { d }); return true;
+  };
+
+  // ---- per tick ----
+  const light = (h, by, d) => { h.st = by === 'ghost' ? 'loan' : 'lit'; h.rem = d ? d.n : 0; ev('lit', { h, by }); };
+  function walk(dt) {
+    P.safe = Math.max(0, P.safe - dt);
+    if (P.down > 0) { P.down -= dt; P.moving = false; if (P.down <= 0) { P.down = 0; P.safe = 1.6; ev('up'); } return; }
+    let dx = IN.dx, dz = IN.dz, l = hyp(dx, dz), step = SPEED * dt;
+    if (l > .1) { IN.go = false; if (l > 1) { dx /= l; dz /= l; } else step *= Math.max(.35, l); if (l <= 1) { dx /= l; dz /= l; } }
+    else if (IN.go) { dx = IN.tx - P.x; dz = IN.tz - P.z; l = hyp(dx, dz); if (l < .12) { IN.go = false; P.moving = false; return; } dx /= l; dz /= l; step = Math.min(step, l); }
+    else { P.moving = false; return; }
+    const ox = P.x, oz = P.z, q = steer(ox, oz, dx, dz, step, .12, S.night === 1 && S.phase === 'night', IN.go);
+    P.x = q.x; P.z = q.z; const m = hyp(P.x - ox, P.z - oz);
+    P.moving = m > step * .2; if (!P.moving) { S.blocked = (S.blocked || 0) + dt; if (S.blocked > .5) IN.go = false; return; } S.blocked = 0;
+    P.a = Math.atan2(P.x - ox, P.z - oz); P.step += m; S.idle = 0;
+    if (hyp(P.x - P.fx, P.z - P.fz) > .62) { P.fx = P.x; P.fz = P.z; P.foot ^= 1; ev('foot', { x: P.x, z: P.z, a: P.a, side: P.foot }); }
+  }
+  function ghosts(dt) {
+    for (let i = S.ghosts.length - 1; i >= 0; i--) {
+      const g = S.ghosts[i], k0 = Math.floor(g.s); g.s += g.v * dt;
+      along(g.pts, Math.max(0, g.s), g);
+      for (let k = Math.max(0, k0) + 1; k <= Math.min(Math.floor(g.s), g.pts.length - 1); k++) ev('gstep', { g, i: k, note: g.notes[k], x: g.pts[k].x, z: g.pts[k].z });
+      if (g.s >= g.pts.length - 1) {
+        if (g.open) { if (!g.done) { g.done = true; light(g.h, 'open'); } if (g.s < g.pts.length + 3.4) continue; }
+        else light(g.h, 'ghost', g.debt);
+        ev('gone', { x: g.x, z: g.z }); S.ghosts.splice(i, 1);
+      }
+    }
+  }
+  const lead = d => { while (d.next <= d.n && d.walked[d.next]) d.next++; };
+  function pay(d) {                                                      // stepping on the next print, in order; several debts can share a step
+    let go = true;
+    while (go && d.next <= d.n) {
+      const p = d.pts[d.next]; go = false;
+      if (hyp(P.x - p.x, P.z - p.z) < PRINT_R) {
+        d.walked[d.next] = 1; S.stats.walked++; ev('step', { d, i: d.next, note: d.notes[d.next], x: p.x, z: p.z });
+        if (d.st === 'wait') d.wait = Math.min(d.wait, d.last ? .5 : .8);
+        lead(d); go = true;
+      }
+    }
+  }
+  function balls(dt) {
+    for (const d of S.debts) {
+      if (d.st !== 'wait' && d.st !== 'roll') continue;
+      if (P.down <= 0) pay(d);
+      d.h.rem = d.n - d.next + 1 + d.swal;
+      if (d.next > d.n && !d.swal) {
+        d.st = 'paid'; if (!d.last) { d.h.st = 'lit'; d.h.rem = 0; S.stats.burst++; } ev('burst', { d, x: d.x, z: d.z, r: d.r }); continue;
+      }
+      if (d.st === 'wait') { d.wait -= dt; if (d.wait <= 0) { d.st = 'roll'; ev('roll', { d }); } continue; }
+      let v = SPEED * (.62 + .16 * clamp((d.mass - 10) / 50, 0, 1)) * sstep(-.4, 1.6, d.s);
+      if (d.last) v = Math.min(1.3, Math.max(0, (d.next - 2.2 - d.s) * 2));                    // the very last ball never catches up
+      d.s = Math.min(d.n, d.s + v * dt); d.spd = v; along(d.pts, d.s, d);
+      d.r = Math.min(2.5, ballBase(d.mass) * (1 + .55 * d.s / d.n) + .025 * d.swal);
+      while (d.next <= d.n && d.next <= d.s + .15) { d.walked[d.next] = 2; d.swal++; ev('swallow', { d, i: d.next, x: d.x, z: d.z }); lead(d); }   // too late: that print is part of the ball now
+      if (P.down <= 0 && P.safe <= 0 && hyp(P.x - d.x, P.z - d.z) < d.r * .85 + .22) {
+        const l = hyp(d.dx, d.dz) || 1, nx = -d.dz / l, nz = d.dx / l, sd = (P.x - d.x) * nx + (P.z - d.z) * nz >= 0 ? 1 : -1;
+        const q = pushOut(d.x + nx * sd * (d.r + .75), d.z + nz * sd * (d.r + .75), .12, false); P.x = q.x; P.z = q.z;
+        P.down = 2.2; IN.go = false; S.stats.hit++; if (S.draw) S.cancelDraw(); ev('hit', { d, side: sd });
+      }
+      if (d.s >= d.n) crash(d);
+    }
+  }
+  function crash(d) {
+    d.st = 'crash'; d.h.st = 'out'; S.stats.crash++;
+    const more = S.phase === 'night', left = d.swal; let next = 0;
+    if (more) {                                                          // what is still owed rolls over: the last part of the same path, with interest, under a heavier ball
+      const m = clamp(left + INTEREST, 5, d.n), pts = d.pts.slice(d.n - m), c = mkDebt(d.h, pts.map(p => ({ x: p.x, z: p.z })), d.mass + Math.ceil(left / 2) + INTEREST, left);
+      S.debts.push(c); next = m; S.stats.owed += INTEREST;
+    }
+    d.h.rem = next; ev('crash', { d, h: d.h, x: d.x, z: d.z, r: d.r, left, next });
+  }
+  S.tick = dt => {
+    S.t += dt;
+    if (S.phase === 'opening') { ghosts(dt); if (!S.ghosts.length) S.startNight(1); return; }
+    if (S.phase !== 'night' && S.phase !== 'dawn' && S.phase !== 'finale') return;
+    const slow = S.draw ? .12 : 1, sd = dt * slow; S.idle += dt;
+    if (S.draw) { P.moving = false; P.safe = Math.max(0, P.safe - sd); } else walk(dt);
+    ghosts(dt);
+    if (S.phase !== 'opening') for (const h of S.houses) if (h.st === 'open' && !S.draw && hyp(P.x - h.def.lx, P.z - h.def.lz) < LIGHT_R && !S.ghosts.some(g => g.h === h) && S.endT < 0) light(h, 'you');
+    balls(sd);
+    if (S.phase === 'night') {
+      const N = NIGHTS[S.night], left = tonight().filter(h => h.st === 'open'), pend = S.pending();
+      if (S.endT < 0) {
+        const busy = S.ghosts.length || S.active().length, lull = !busy && !left.length && pend.length;   // nothing left to do: the hands hurry to the next family
+        S.clock = Math.min(N.hold && (left.length || pend.length) ? HOLD_AT : 1, S.clock + sd / N.dur * (lull ? 7 : 1));
+        if (pend.length && S.clock >= N.late[S.lateI]) {                 // whoever comes late lives at the other end of the village
+          S.lateI++; let h = pend[0]; if (!N.hold) for (const q of pend) if (hyp(q.def.lx - P.x, q.def.lz - P.z) > hyp(h.def.lx - P.x, h.def.lz - P.z)) h = q;
+          h.st = 'open'; left.push(h); ev('late', { h });
+        }
+        if (S.clock >= 1 && !S.rung) { S.rung = true; if (S.draw) S.cancelDraw(); for (const h of left) if (!S.ghosts.some(g => g.h === h)) { h.st = 'dark'; ev('missed', { h }); } ev('midnight'); }
+        if (!busy && ((!left.length && !S.pending().length) || S.clock >= 1)) { S.endT = S.rung ? 3.4 : 2.6; ev('done'); }
+      } else { S.endT -= dt; if (S.clock < 1) S.clock = Math.min(1, S.clock + dt * .5); if (!S.rung && S.clock >= 1) { S.rung = true; ev('midnight'); } if (S.endT <= 0 && S.rung) { S.rung = false; S.phase = 'between'; ev('over'); } }
+    } else if (S.phase === 'dawn') {
+      if (S.endT < 0) { if (!S.active().length) { S.endT = 2.4; ev('done'); } } else { S.endT -= dt; if (S.endT <= 0) { S.phase = 'between'; ev('over'); } }
+    } else if (S.endT < 0) { if (S.debts[S.debts.length - 1].st === 'paid') { S.endT = 3.2; ev('done'); } } else { S.endT -= dt; if (S.endT <= 0) { S.phase = 'end'; ev('end'); } }
+  };
+  S.nextStage = () => {                                                  // what follows the night that just ended
+    if (S.night < 3) return 'night' + (S.night + 1);
+    return S.owedCount() ? 'dawn' : 'finale';
+  };
+  S.go = st => { if (st === 'dawn') S.startDawn(); else if (st === 'finale') S.startFinale(); else S.startNight(+st.slice(5)); };
+
+  // ---- checkpoint at the start of every stage ----
+  S.pack = stage => ({ v: 1, stage, hs: S.houses.map(h => h.st), st: S.stats, night: S.night, debts: S.debts.filter(d => d.st === 'owed').map(d => ({ h: d.h.id, m: d.mass, c: d.carry, p: d.pts.map(p => [+p.x.toFixed(2), +p.z.toFixed(2)]) })) });
+  S.unpack = d => {                                                      // every field is checked; anything odd is refused as a whole
+    const num = (x, a, b) => typeof x === 'number' && Number.isFinite(x) && x >= a && x <= b;
+    if (!d || d.v !== 1 || !/^(night[123]|dawn|finale)$/.test(d.stage) || !num(d.night, 0, 3) || !Array.isArray(d.hs) || d.hs.length !== HOUSES.length || !Array.isArray(d.debts) || d.debts.length > 40) return null;
+    if (!d.hs.every(s => ['later', 'open', 'lit', 'loan', 'dark', 'out'].includes(s))) return null;
+    if (!d.debts.every(q => q && num(q.h, 0, HOUSES.length - 1) && num(q.m, 1, 999) && Array.isArray(q.p) && q.p.length > 2 && q.p.length <= MAX_STEPS + 1 && q.p.every(p => Array.isArray(p) && num(p[0], -20, 20) && num(p[1], -20, 20)))) return null;
+    S.reset(); S.night = d.night | 0; S.houses.forEach((h, i) => { h.st = d.hs[i]; });
+    for (const k in S.stats) if (d.st && num(d.st[k], 0, 1e5)) S.stats[k] = d.st[k] | 0;
+    for (const q of d.debts) { const b = mkDebt(S.houses[q.h | 0], q.p.map(p => ({ x: p[0], z: p[1] })), q.m, num(q.c, 0, 99) ? q.c : 0); S.debts.push(b); if (S.isLit(b.h)) b.h.rem = b.n; }
+    return d.stage;
+  };
+  S.reset();
+  return S;
+})();
+// ===== [SAVE] settings and one checkpoint, both optional: a blocked localStorage (itch iframes, private windows) only means nothing is remembered =====
+const Store = {
+  get(k) { try { const r = localStorage.getItem('walk-tomorrow.' + k); return r && r.length < 2e5 ? JSON.parse(r) : null; } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem('walk-tomorrow.' + k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem('walk-tomorrow.' + k); } catch (e) {} },
+};
+const Q = new URLSearchParams(location.search), DEBUG = Q.has('debug');
+const Opt = (() => {
+  const d = Store.get('options') || {}, sys = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  return { vol: typeof d.vol === 'number' && d.vol >= 0 && d.vol <= 100 ? d.vol : 70, mute: d.mute === true, calm: typeof d.calm === 'boolean' ? d.calm : sys, gfx: ['auto', 'high', 'low'].includes(d.gfx) ? d.gfx : 'auto', auto: d.auto === 'low' ? 'low' : 'high' };
+})();
+const saveOpt = () => Store.set('options', Opt);
+const $ = id => document.getElementById(id);
+// ===== [VIEW] prototype: flat canvas, circles and numbers =====
+const VIEW = (() => {
+  const V = { name: '2d', px: 30, look: null }, cv = document.createElement('canvas'), g = cv.getContext('2d'); let W = 0, H = 0, D = 1, cx = 0, cy = 0; const TILT = .8;
+  V.init = async () => { $('c').appendChild(cv); V.resize(); };
+  V.resize = () => { D = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * D; cv.height = H * D; V.px = Math.min(W / Math.min(36, 36), (H - 40) / (22 * TILT)); if (W < H) V.px = W / 22; };
+  V.proj = (x, y, z, o) => { o.x = W / 2 + (x - cx) * V.px; o.y = H * .55 + (z - 2 - cy) * V.px * TILT - y * V.px * .6; return o; };
+  V.ground = (sx, sy, o) => { o.x = (sx - W / 2) / V.px + cx; o.z = (sy - H * .55) / V.px / TILT + 2 + cy; return o; };
+  V.stage = () => {}; V.on = () => {}; V.quality = () => {};
+  const o = {}, dot = (x, z, r, f, s, y = 0) => { V.proj(x, y, z, o); g.beginPath(); g.ellipse(o.x, o.y, r * V.px, r * V.px * TILT, 0, 0, TAU); if (f) { g.fillStyle = f; g.fill(); } if (s) { g.lineWidth = 2; g.strokeStyle = s; g.stroke(); } };
+  const line = (pts, c, w, dash) => { g.beginPath(); pts.forEach((p, i) => { V.proj(p.x, 0, p.z, o); i ? g.lineTo(o.x, o.y) : g.moveTo(o.x, o.y); }); g.strokeStyle = c; g.lineWidth = w; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]); };
+  V.frame = (dt, rdt) => {
+    const P = Sim.player, f = V.look || P; if (W < H) { const m = Math.max(0, 17 - W / V.px / 2 + 1); cx = damp(cx, clamp(f.x, -m, m), 5, rdt); } else cx = 0;
+    g.setTransform(D, 0, 0, D, 0, 0); g.fillStyle = Sim.phase === 'dawn' || Sim.phase === 'finale' ? '#3d4a72' : '#1a2a55'; g.fillRect(0, 0, W, H); g.lineWidth = 2; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const arc = []; for (let a = -1.6; a <= .2; a += .05) arc.push({ x: RIVER.x + Math.cos(a) * RIVER.r, z: RIVER.z + Math.sin(a) * RIVER.r }); line(arc, Sim.night === 1 ? '#0a2a60' : '#9cc3e8', RIVER.w * 2 * V.px);
+    dot(TREE.x, TREE.z, TREE.r, '#1c5a3c');
+    for (const h of Sim.houses) { const d = h.def, lit = Sim.isLit(h); V.proj(d.x, 0, d.z, o); const s = V.px; g.fillStyle = lit ? '#c98a3e' : h.st === 'out' || h.st === 'dark' ? '#2a2a3a' : h.st === 'open' ? '#5a5f86' : '#33406e'; g.fillRect(o.x - 1.1 * s, o.y - 1.1 * s, 2.2 * s, 1.7 * s); dot(d.lx, d.lz, .22, lit ? '#ffce7a' : '#1a2040', '#fff'); if (h.st === 'open') dot(d.lx, d.lz, LIGHT_R, null, '#fff'); if (h.st === 'later' && d.n === Sim.night + 1 && !d.late) { g.setLineDash([3, 5]); dot(d.lx, d.lz, LIGHT_R, null, '#89a'); g.setLineDash([]); } }
+    for (const d of Sim.debts) { if (d.st === 'crash' || d.st === 'paid') continue; const live = d.st !== 'owed'; if (!live && !Sim.ghosts.some(q => q.debt === d) && Sim.night && d.carry === 0) line(d.pts, 'rgba(160,210,255,.25)', 2, [2, 7]); if (!live) continue;
+      for (let i = 1; i <= d.n; i++) { const p = d.pts[i], w = d.walked[i]; if (w === 2) continue; dot(p.x, p.z, .3, w ? '#40568c' : '#cfeaff'); if (!w) { V.proj(p.x, 0, p.z, o); g.fillStyle = '#0a1430'; g.font = `bold ${Math.max(9, V.px * .42)}px sans-serif`; g.fillText(i, o.x, o.y); } }
+      dot(d.x, d.z, d.r, '#f4f7ff', '#8fb4e6', d.r * .8); }
+    if (Sim.draw) { line(Sim.draw.pts, '#bfe6ff', 4, [8, 6]); dot(P.x, P.z, ballBase(Math.max(1, Sim.draw.mass)), 'rgba(255,255,255,.3)', '#bfe6ff'); }
+    for (const q of Sim.ghosts) dot(q.x, q.z, .4, 'rgba(190,230,255,.8)', '#fff', .5);
+    dot(P.x, P.z, P.down > 0 ? .7 : .42, P.down > 0 ? '#a55' : '#ff9d3c', '#fff', .4);
+  };
+  return V;
+})();
+const SND = { on() {}, unlock() {}, frame() {}, stage() {}, duck() {}, volume() {}, sleep() {} };
+// ===== [HUD] =====
+const HUD = (() => {
+  const H = {}, set = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } }, show = (el, on) => { if (el.hidden === on) el.hidden = !on; };
+  const S = Sim, DATES = ['', 'December 22', 'December 23', 'Christmas Eve'];
+  const ICON = { on: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4.500v-15L7 9z"/><path d="M15 8.500a5 5 0 0 1 0 7M17.500 5.500a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>', off: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4.500v-15L7 9z"/><path d="M15.500 9l6 6M21.500 9l-6 6" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>' };
+  const cbar = $('cbar'); for (let i = 1; i < 6; i++) { const s = document.createElement('s'); s.style.left = i / 6 * 100 + '%'; cbar.appendChild(s); }
+  const ballSize = m => Math.round(12 + Math.min(1, ballBase(m) / 1.75) * 22);
+
+  // ---- hint line: one at a time, never a wall of text ----
+  let hintT = 0, hintP = 0;
+  H.hint = (t, sec = 5, prio = 1) => { if (hintT > 0 && prio < hintP) return; const e = $('hint'); set(e, t); e.classList.add('on'); hintT = sec; hintP = prio; };
+  H.unhint = p => { if (p == null || hintP <= p) { hintT = 0; hintP = 0; $('hint').classList.remove('on'); } };
+
+  // ---- chips: tonight's houses ----
+  let chipSig = '';
+  function chips() {
+    const N = S.night, L = S.houses.filter(h => h.def.n === N && N > 0), dawn = S.phase === 'dawn', D = dawn ? S.houses.filter(h => S.debts.some(d => d.h === h)) : L;
+    const sig = S.phase + N + D.map(h => h.id + h.st).join() + S.owedSteps(); if (sig === chipSig) return; chipSig = sig;
+    set($('gname'), S.phase === 'dawn' ? 'Christmas morning' : S.phase === 'finale' ? 'One walk left' : DATES[N] || 'December 22');
+    const say = { open: 'dark, needs light', lit: 'lit', loan: 'lit, on loan', dark: 'dark', out: 'lantern out', later: 'on the way' };
+    $('chips').innerHTML = S.phase === 'finale' || S.phase === 'opening' ? '' : D.map(h => { const w = h.st === 'later'; return `<span class="chip ${w ? 'wait' : h.st}" role="img" aria-label="${w ? 'A family still to come' : h.def.name + ' house: ' + say[h.st]}">${w ? '…' : icon(h.def.k)}</span>`; }).join('');
+    const o = S.owedSteps(), e = $('owed'); show(e, o > 0);
+    if (o) { const m = Math.max(...S.debts.filter(d => d.st === 'owed').map(d => d.mass)), z = ballSize(m); e.innerHTML = `<i style="width:${z}px;height:${z}px"></i>${o} steps owed ${N === 3 ? 'in the morning' : 'tomorrow'}`; }
+  }
+  // ---- clock: 9:00 to midnight ----
+  let cSig = -1;
+  function clock() {
+    const vis = S.phase === 'night'; show($('clock'), vis); if (!vis) return;
+    const m = Math.min(180, Math.floor(S.clock * 180 + .001)); if (m === cSig) return; cSig = m;
+    const hr = 9 + Math.floor(m / 60), mi = m % 60;
+    const left = Math.ceil((1 - S.clock) * NIGHTS[S.night].dur), late = m >= 150 && m < 180;
+    set($('ctime'), m >= 180 ? 'Midnight' : hr + ':' + String(mi).padStart(2, '0'));
+    $('clock').classList.toggle('late', late && !matchMedia('(max-width:760px)').matches); cbar.firstElementChild.style.transform = `scaleX(${(m / 180).toFixed(3)})`;
+    $('mh').setAttribute('transform', `rotate(${mi * 6} 24 24)`); $('hh').setAttribute('transform', `rotate(${(hr % 12) * 30 + mi / 2} 24 24)`);
+    H.left = left;
+  }
+  // ---- tags that follow things in the village ----
+  const pool = new Map(), box = $('tags'), o3 = { x: 0, y: 0, vis: true };
+  function tag(key, cls, html, x, y, z, ax = .5, ay = 1, keep) {
+    let t = pool.get(key); if (!t) { t = { e: document.createElement('div') }; t.e.className = 'tag'; box.appendChild(t.e); pool.set(key, t); }
+    t.used = true; if (t.c !== cls) { t.c = cls; t.e.className = 'tag ' + cls; t.w = 0; } if (t.h !== html) { t.h = html; t.e.innerHTML = html; t.w = 0; }
+    if (!t.w) { t.w = t.e.offsetWidth; t.k = t.e.offsetHeight; }
+    VIEW.proj(x, y, z, o3); let px = o3.x - t.w * ax, py = o3.y - t.k * ay;
+    if (keep) { px = clamp(px, 8, innerWidth - t.w - 8); py = clamp(py, 64, innerHeight - t.k - 8); }
+    t.e.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`;
+  }
+  function tags() {
+    for (const t of pool.values()) t.used = false;
+    const play = S.phase === 'night' || S.phase === 'dawn' || S.phase === 'finale';
+    if (play && H.live) {
+      for (const h of S.houses) {
+        const d = h.def, st = h.st;
+        if (st === 'open') tag('h' + h.id, 'open', icon(d.k), d.lx, 2.5, d.lz, .5, 1, true);
+        else if (st === 'loan') tag('h' + h.id, 'loan', icon(d.k) + h.rem, d.lx, 2.5, d.lz);
+        else if (st === 'out' && h.rem > 0) tag('h' + h.id, 'out', icon(d.k) + h.rem, d.lx, 2.5, d.lz);
+        else if (S.draw && st === 'later' && d.n === S.night + 1 && !d.late) tag('h' + h.id, 'soon', icon(d.k) + 'tomorrow', d.lx, 1.6, d.lz);
+      }
+      for (const b of S.active()) {
+        const left = b.n - b.next + 1 + b.swal;
+        if (!b.last) tag('b' + b.id, 'ball', b.st === 'wait' ? `rolls in ${Math.max(1, Math.ceil(b.wait))}` : left + ' to go', b.x, b.r * 2 + .35, b.z);
+        if (b.next <= b.n) { const p = b.pts[b.next]; tag('n' + b.id, 'next', String(b.next), p.x, .55, p.z); }
+      }
+    }
+    for (const [k, t] of pool) if (!t.used) { t.e.remove(); pool.delete(k); }
+  }
+  // ---- the price tag next to the pointer ----
+  H.cost = (cx, cy, touch) => {
+    const D = S.draw, e = $('cost'); if (!D) { if (e.style.display !== 'none') e.style.display = 'none'; return; }
+    e.style.display = 'block'; const w = S.night === 3 ? 'in the morning' : 'tomorrow', p = e.children;
+    set(p[0], D.h ? `${D.h.def.name} house: lit right now` : D.full ? 'That is as far as you can borrow' : 'Lead the path to a dark house');
+    set(p[1], D.n ? `You owe ${D.n} steps ${w}` : 'You owe nothing yet');
+    const sig = D.n ? ballWord(D.mass) + ballSize(D.mass) : ''; if (H._sz !== sig) { H._sz = sig; const z = ballSize(D.mass); p[2].innerHTML = D.n ? `<i style="width:${z}px;height:${z}px"></i>${ballWord(D.mass)} snowball` : ''; }
+    set(p[3], D.pass ? `Passes ${D.pass} of tomorrow's houses` : '');
+    const bw = e.offsetWidth, bh = e.offsetHeight; let x = cx + 26, y = cy - bh - (touch ? 46 : 18);
+    if (x + bw > innerWidth - 8) x = cx - bw - 26; if (y < 8) y = cy + 34;
+    e.style.transform = `translate(${clamp(x, 8, innerWidth - bw - 8).toFixed(1)}px,${clamp(y, 8, innerHeight - bh - 8).toFixed(1)}px)`;
+  };
+  // ---- full screens ----
+  H.screen = id => { for (const s of document.querySelectorAll('.scr')) { const on = s.id === id; s.classList.toggle('on', on); s.inert = !on; } H.cur = id; };
+  H.cap = t => { const e = $('cap'); if (t) e.textContent = t; e.classList.toggle('on', !!t); };
+  let cardGo = null;
+  H.card = (h, big, tx, go) => { const c = $('card').firstElementChild.children; c[0].textContent = h; c[1].textContent = big; c[1].hidden = !big; c[2].textContent = tx; cardGo = go; H.cardT = 0; H.screen('card'); };
+  H.cardDone = () => { if (!cardGo || H.cardT < .5) return false; const g = cardGo; cardGo = null; H.screen(null); g(); return true; };
+  H.paint = dt => {
+    if (hintT > 0) { hintT -= dt; if (hintT <= 0) H.unhint(); }
+    if (cardGo) { H.cardT += dt; if (H.cardT > 9) H.cardDone(); }
+    chips(); clock(); tags();
+    const dr = !!S.draw; show($('b-borrow'), !dr && S.canBorrow() && S.targets().length > 0); show($('b-no'), dr); show($('b-ok'), dr && !!S.draw.h && !INPUT.dragging);
+  };
+  H.muteIcon = () => { $('b-mute').innerHTML = Opt.mute ? ICON.off : ICON.on; $('b-mute').setAttribute('aria-label', Opt.mute ? 'Turn sound on' : 'Mute sound'); $('o-mute').checked = Opt.mute; };
+  return H;
+})();
+// ===== [INPUT] pointer (mouse, pen, touch) and keyboard. Every action works on each of them. =====
+const INPUT = (() => {
+  const I = { dragging: false, kb: false, pick: false, cx: innerWidth / 2, cy: innerHeight / 2, touch: false }, S = Sim, keys = new Set(), K = { x: 0, z: 0 }, o = { x: 0, y: 0 }, g = { x: 0, z: 0 };
+  let ptr = null;
+  const DIR = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+  const live = () => App.mode === 'play' && !App.paused;
+  const onYou = (x, y) => { VIEW.proj(S.player.x, .7, S.player.z, o); return hyp(x - o.x, y - o.y) < Math.max(I.touch ? 44 : 30, VIEW.px * 1.05); };
+  const pickHouse = (x, y) => {                                          // the house under the pointer, by what you see on screen
+    let best = null, bd = Math.max(30, VIEW.px * 1.35);
+    for (const h of S.houses) { const d = h.def; VIEW.proj(d.x, 1, d.z, o); let a = hyp(x - o.x, y - o.y); VIEW.proj(d.lx, .8, d.lz, o); a = Math.min(a, hyp(x - o.x, y - o.y) * 1.1); if (a < bd) { bd = a; best = h; } }
+    return best;
+  };
+  const walkTo = (x, y) => { const h = pickHouse(x, y), P = S.player; if (h && h.st === 'open') { S.input.tx = h.def.lx; S.input.tz = h.def.lz; } else { VIEW.ground(x, y, g); S.input.tx = clamp(g.x, -MAP.X, MAP.X); S.input.tz = clamp(g.z, MAP.Z0, MAP.Z1); } S.input.go = hyp(S.input.tx - P.x, S.input.tz - P.z) > .2; };
+  const begin = pick => { if (!S.startDraw()) return false; I.pick = !!pick; I.kb = false; HUD.unhint(9); return true; };
+  I.cancel = () => { S.cancelDraw(); I.dragging = I.kb = I.pick = false; };
+  I.commit = () => { const ok = S.commitDraw(); I.dragging = I.kb = I.pick = false; return ok; };
+
+  const cv = $('c');
+  cv.addEventListener('pointerdown', e => {
+    if (e.button > 0) return; I.touch = e.pointerType !== 'mouse'; I.cx = e.clientX; I.cy = e.clientY;
+    if (!live() || ptr) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    ptr = { id: e.pointerId, x: e.clientX, y: e.clientY, mode: 'walk' };
+    if (S.draw) { const h = pickHouse(e.clientX, e.clientY); if (h && S.targets().includes(h)) { S.routeTo(h); ptr.mode = 'none'; } else { ptr.mode = 'draw'; I.dragging = true; } I.pick = true; I.kb = false; return; }
+    if (S.canBorrow() && onYou(e.clientX, e.clientY)) { ptr.mode = 'maybe'; return; }
+    walkTo(e.clientX, e.clientY);
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!ptr || ptr.id !== e.pointerId) { if (!ptr && e.pointerType === 'mouse') { I.cx = e.clientX; I.cy = e.clientY; } return; }
+    I.cx = e.clientX; I.cy = e.clientY;
+    if (ptr.mode === 'maybe' && hyp(e.clientX - ptr.x, e.clientY - ptr.y) > 9) { if (begin(false)) { ptr.mode = 'draw'; I.dragging = true; } else ptr.mode = 'walk'; }
+  });
+  const up = e => {
+    if (!ptr || ptr.id !== e.pointerId) return; const m = ptr.mode; ptr = null; I.dragging = false;
+    if (m === 'draw' && S.draw && !I.pick) { if (e.type === 'pointerup' && S.draw.h) I.commit(); else { I.cancel(); if (S.night === 1) HUD.hint('Keep dragging until the path reaches a dark house.', 4, 2); } }
+    else if (m === 'maybe') HUD.hint('Hold, then drag from yourself to a dark house to borrow the walk.', 4, 2);
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target, form = t && /^(INPUT|SELECT|BUTTON)$/.test(t.tagName), c = e.code;
+    if (c === 'KeyM' && !e.repeat) { App.mute(!Opt.mute); return; }
+    if (App.mode === 'card') { if (!e.repeat && c !== 'Tab') { e.preventDefault(); HUD.cardDone(); } return; }
+    if (App.mode !== 'play') return;
+    if (c === 'KeyP' && !e.repeat) { App.pause(!App.paused); return; }
+    if (c === 'Escape' && !e.repeat) { if (S.draw) I.cancel(); else App.pause(!App.paused); return; }
+    if (App.paused) return;
+    if (DIR[c]) { keys.add(c); e.preventDefault(); if (form) t.blur(); return; }
+    if ((c === 'Space' || c === 'Enter' || c === 'KeyE') && !(form && c !== 'KeyE')) {
+      e.preventDefault(); if (e.repeat) return;
+      if (S.draw) { if (S.draw.h) I.commit(); else if (!S.draw.n) I.cancel(); else HUD.hint('Steer the path to a dark house, then press Space. Esc lets go.', 4, 3); }
+      else if (S.targets().length && begin(false)) { I.kb = true; K.x = S.player.x; K.z = S.player.z; HUD.hint('Steer with the movement keys. Space borrows, Esc lets go.', 6, 3); }
+    }
+  });
+  addEventListener('keyup', e => keys.delete(e.code));
+  I.clear = () => { keys.clear(); ptr = null; I.dragging = false; S.input.dx = S.input.dz = 0; S.input.go = false; };
+  addEventListener('blur', () => keys.clear());
+
+  I.frame = dt => {
+    let dx = 0, dz = 0; for (const k of keys) { dx += DIR[k][0]; dz += DIR[k][1]; } const l = hyp(dx, dz) || 1; dx /= l; dz /= l;
+    if (!live()) { S.input.dx = S.input.dz = 0; return; }
+    if (S.draw) {
+      S.input.dx = S.input.dz = 0;
+      if (dx || dz) { if (!I.kb) { I.kb = true; const e = S.draw.pts[S.draw.pts.length - 1]; K.x = e.x; K.z = e.z; } K.x = clamp(K.x + dx * 8.5 * dt, -MAP.X, MAP.X); K.z = clamp(K.z + dz * 8.5 * dt, MAP.Z0, MAP.Z1); S.drawTo(K.x, K.z, 1.3); }
+      else if (I.dragging && ptr) { VIEW.ground(I.cx, I.cy, g); S.drawTo(clamp(g.x, -MAP.X, MAP.X), clamp(g.z, MAP.Z0, MAP.Z1)); }
+      if (S.draw) { const e = S.draw.pts[S.draw.pts.length - 1]; if (I.dragging && ptr) HUD.cost(I.cx, I.cy, I.touch); else { VIEW.proj(e.x, .4, e.z, o); HUD.cost(o.x, o.y, false); } VIEW.look = e; }
+    } else {
+      HUD.cost(); VIEW.look = null; I.dragging = I.dragging && !!ptr && ptr.mode === 'draw';
+      S.input.dx = dx; S.input.dz = dz;
+      if (ptr && ptr.mode === 'walk') walkTo(I.cx, I.cy);
+    }
+  };
+  return I;
+})();
+// ===== [LOOP] screens, story beats, the frame =====
+const App = { mode: 'load', paused: false, speed: 1 };
+(() => {
+  const S = Sim, A = App; let stage = 'night1', acc = 0, last = 0, seen = {}, stuckT = 0;
+  const many = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  A.play = () => { A.mode = 'play'; A.paused = false; HUD.live = true; HUD.screen(null); $('hud').classList.add('on'); };
+  A.toTitle = () => { A.mode = 'title'; A.paused = false; HUD.live = false; HUD.cap(''); HUD.unhint(9); INPUT.cancel(); INPUT.clear(); S.reset(); S.phase = 'title'; $('hud').classList.remove('on'); const c = Store.get('checkpoint'); $('b-cont').hidden = !c; $('b-new').classList.toggle('go', !c); $('b-new').textContent = c ? 'Start over' : 'Start walking'; HUD.screen('title'); VIEW.stage('title'); SND.stage('title'); };
+  A.newGame = () => { seen = {}; Store.del('checkpoint'); S.opening(); stage = 'night1'; A.mode = 'opening'; HUD.live = false; HUD.screen(null); VIEW.stage('opening'); SND.stage('opening'); };
+  A.card = st => {
+    stage = st; A.mode = 'card'; HUD.live = false; HUD.unhint(9); INPUT.cancel(); INPUT.clear(); $('hud').classList.remove('on');
+    const n = S.owedSteps(), c = S.owedCount(), go = () => { S.go(st); VIEW.stage(st); SND.stage(st); A.play(); begun(st); };
+    VIEW.stage(st, true); SND.stage('card');
+    if (st === 'night1') { S.go(st); VIEW.stage(st); SND.stage(st); A.play(); begun(st); return; }
+    if (st === 'finale') HUD.card('One walk left', '', 'Nine steps. You have seen them before.', go);
+    else if (st === 'dawn') HUD.card('Christmas morning', `You owe ${many(n, 'step')}, ${many(c, 'snowball')}.`, 'There is no tomorrow left to borrow from.', go);
+    else HUD.card(st === 'night2' ? 'December 23' : 'Christmas Eve', n ? `You owe ${many(n, 'step')}, ${many(c, 'snowball')}.` : 'You owe nothing tonight.', n ? 'Walk your footprints in order, ahead of the ball.' : st === 'night3' ? 'The last night. Six families are coming home.' : 'Five families are coming home.', go);
+  };
+  const begun = st => {
+    if (st === 'night1') HUD.hint(INPUT.touch ? 'Tap the snow to walk. Reach a dark house to light it.' : 'Walk to a dark house: WASD, arrows, or click the snow.', 9, 2);
+    else if (st === 'finale') HUD.hint('Walk the nine steps.', 6, 1);
+    else if (S.active().length) HUD.hint('Your borrowed steps start at number 1.', 7, 2);
+  };
+  A.resume = d => { const st = S.unpack(d); if (!st) { Store.del('checkpoint'); A.toTitle(); return; } seen = {}; A.card(st); };
+  A.pause = on => { if (A.mode !== 'play' && on) return; if (on === A.paused) return; A.paused = on; INPUT.clear(); if (on) { INPUT.cancel(); $('ptitle').textContent = 'Paused'; for (const i of ['p-re', 'p-quit']) $(i).hidden = false; $('p-go').textContent = 'Resume'; HUD.screen('pause'); $('p-go').focus(); } else { HUD.screen(null); if (document.activeElement) document.activeElement.blur(); } SND.duck(on); };
+  A.options = () => { $('ptitle').textContent = 'Options'; for (const i of ['p-re', 'p-quit']) $(i).hidden = true; $('p-go').textContent = 'Done'; HUD.screen('pause'); $('p-go').focus(); };
+  A.mute = m => { Opt.mute = m; saveOpt(); HUD.muteIcon(); SND.volume(); };
+  A.calm = c => { Opt.calm = c; saveOpt(); document.body.classList.toggle('calm', c); $('o-calm').checked = c; };
+
+  // ---- what the rules tell the rest of the game ----
+  const once = k => (seen[k] ? false : (seen[k] = true));
+  const tomorrow = () => (S.night === 3 ? 'the morning' : 'tomorrow');
+  function on(e) {
+    VIEW.on(e); SND.on(e);
+    switch (e.t) {
+      case 'lit': if (e.by === 'you' && once('lit')) HUD.hint('One lantern, one family home.', 3.5, 2); else if (e.by === 'ghost' && once('ghost')) HUD.hint(`That was you, tomorrow. The ${e.h.def.name} house is lit now, and its steps are waiting.`, 6, 4); break;
+      case 'late': HUD.hint(`The ${e.h.def.name} family is on the road.`, 4, 2); break;
+      case 'missed': HUD.hint(`Midnight. The ${e.h.def.name} family sleeps at the inn.`, 5, 3); break;
+      case 'step': if (e.i === 1 && once('step')) HUD.hint('Keep going: 2, 3, 4... The ball follows the same path.', 5, 3); break;
+      case 'swallow': if (once('swallow')) HUD.hint(`The ball took step ${e.i}. Get ahead of it to save the rest.`, 5, 4); break;
+      case 'hit': HUD.hint('Bowled over. Back on your feet in a moment.', 2.4, 4); break;
+      case 'burst': if (!e.d.last) HUD.hint(once('burst') ? `Paid in full. The ${e.d.h.def.name} lantern is yours to keep.` : `${e.d.h.def.name} house: paid.`, 4, 4); break;
+      case 'crash': HUD.hint(e.next ? `The ${e.h.def.name} lantern is out. ${e.next} steps roll over to ${tomorrow()}, under a bigger ball.` : `The ${e.h.def.name} lantern is out.`, 6, 5); break;
+      case 'over': { const st = S.nextStage(); Store.set('checkpoint', S.pack(st)); A.card(st); break; }
+      case 'end': ending(); break;
+    }
+  }
+  function ending() {
+    A.mode = 'end'; HUD.live = false; HUD.unhint(9); $('hud').classList.remove('on'); Store.del('checkpoint'); VIEW.stage('end'); SND.stage('end');
+    const n = S.litCount(), T = HOUSES.length, s = S.stats, e = $('end').firstElementChild;
+    e.querySelector('h2').textContent = 'It was you, all along.';
+    e.querySelector('.e1').textContent = (n === T ? `All ${T} windows are lit. The whole village is home for Christmas.` : n >= 12 ? `${n} of ${T} windows are lit. Most of the village is home for Christmas.` : n >= 7 ? `${n} of ${T} windows are lit. The others are sleeping at the inn.` : `${n} of ${T} windows are lit. It is a quiet Christmas.`);
+    e.querySelector('.st').textContent = `Walks borrowed: ${s.borrowed}. Paid back: ${s.burst}. Lanterns lost to a snowball: ${s.crash}. Times bowled over: ${s.hit}.`;
+    setTimeout(() => { if (A.mode === 'end') { HUD.screen('end'); $('b-again').focus({ preventScroll: true }); } }, Opt.calm ? 1500 : 5200);
+  }
+  function coach(dt) {                                                   // quiet help for whoever is standing still
+    if (S.phase !== 'night' || S.draw) { stuckT = 0; return; }
+    if (S.lastFar()) { stuckT += dt; if (stuckT > .6 && once('far')) HUD.hint('The Fish house is across the stream, and the ice will not hold until tomorrow.', 5.5, 5); if (stuckT > 6.2) { stuckT = -6; HUD.hint(INPUT.touch ? 'Drag from yourself to the Fish house. Tomorrow, you will walk it.' : 'Drag from yourself to the Fish house, or press Space and steer. Tomorrow, you will walk it.', 11, 5); } }
+    else if (S.night > 1 && !seen.idea && S.targets().length && S.clock > .55) { seen.idea = 1; HUD.hint('Too far? Borrow the walk.', 5, 1); }
+  }
+  function captions() {
+    const t = S.t; HUD.cap(t < .8 ? '' : t < 3.6 ? 'December 22' : t < 7.6 ? 'Someone is out before you.' : '');
+  }
+  A.step = dt => {                                                       // fixed 1/60 s ticks; a slow machine catches up instead of slowing the game down
+    if (A.mode === 'opening' || (A.mode === 'play' && !A.paused) || A.mode === 'end') {
+      acc = Math.min(acc + dt * A.speed, .3 * Math.max(1, A.speed));
+      while (acc >= 1 / 60) {
+        acc -= 1 / 60; if (A.mode !== 'end') S.tick(1 / 60);
+        for (let i = 0; i < S.ev.length; i++) { const e = S.ev[i]; if (e.t === 'phase' && A.mode === 'opening' && S.phase === 'night') { HUD.cap(''); S.ev.length = 0; Store.set('checkpoint', S.pack('night1')); VIEW.stage('night1'); SND.stage('night1'); A.play(); begun('night1'); break; } on(e); if (A.mode === 'card') break; }
+        S.ev.length = 0; if (A.mode === 'card') break;
+      }
+      if (A.mode === 'opening') captions(); else if (A.mode === 'play') coach(dt);
+    }
+  };
+  A.frame = t => {
+    requestAnimationFrame(A.frame); const dt = Math.min(.25, (t - last) / 1000 || 0); last = t;
+    INPUT.frame(dt); A.step(dt); VIEW.frame(A.paused ? 0 : dt, dt); SND.frame(dt); HUD.paint(dt); if (DEBUG) dbg(dt);
+  };
+  let n = 0, tt = 0, box; const dbg = dt => { if (!box) { box = document.createElement('div'); box.id = 'dbg'; document.body.appendChild(box); } n++; tt += dt; if (tt > .5) { box.textContent = `${VIEW.name} ${(n / tt).toFixed(0)} fps ${VIEW.info ? VIEW.info() : ''}`; n = tt = 0; } };
+
+  // ---- buttons ----
+  const click = (id, f) => $(id).addEventListener('click', e => { e.stopPropagation(); f(); });
+  click('b-new', () => A.newGame()); click('b-cont', () => A.resume(Store.get('checkpoint'))); click('b-set', () => A.options()); click('b-again', () => A.newGame());
+  click('b-pause', () => A.pause(true)); click('b-mute', () => { A.mute(!Opt.mute); $('b-mute').blur(); });
+  click('p-go', () => { if (A.mode === 'play') A.pause(false); else A.toTitle(); }); click('p-quit', () => { A.paused = false; SND.duck(false); A.toTitle(); });
+  click('p-re', () => { const d = Store.get('checkpoint') || A.mem; A.paused = false; SND.duck(false); if (d && stage !== 'night1') A.resume(d); else { S.reset(); S.houses[0].st = 'lit'; stage = 'night1'; S.go('night1'); S.ev.length = 0; VIEW.stage('night1'); A.play(); begun('night1'); } });
+  click('b-borrow', () => { if (S.startDraw()) { INPUT.pick = true; HUD.hint(INPUT.touch ? 'Tap a dark house, or drag a path to it.' : 'Click a dark house, or drag a path to it.', 6, 3); } $('b-borrow').blur(); });
+  click('b-no', () => INPUT.cancel()); click('b-ok', () => { INPUT.commit(); });
+  $('card').addEventListener('pointerdown', () => HUD.cardDone());
+  $('o-vol').value = Opt.vol; $('o-vol').oninput = e => { Opt.vol = +e.target.value; saveOpt(); SND.volume(); }; $('o-mute').onchange = e => A.mute(e.target.checked); $('o-calm').onchange = e => A.calm(e.target.checked);
+  $('o-gfx').value = Opt.gfx; $('o-gfx').onchange = e => { Opt.gfx = e.target.value; saveOpt(); VIEW.quality(); };
+  for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => SND.unlock(), true);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (A.mode === 'play' && !DEBUG) A.pause(true); SND.sleep(true); } else SND.sleep(false); });
+  addEventListener('resize', () => VIEW.resize());
+  A.calm(Opt.calm); HUD.muteIcon();
+  (async () => {
+    await VIEW.init(); A.toTitle(); requestAnimationFrame(t => { last = t; A.frame(t); }); $('load').classList.add('out'); setTimeout(() => $('load').remove(), 900);
+    if (DEBUG) window.__walk = { Sim: S, App: A, VIEW, SND, HUD, INPUT, HOUSES, MAP };
+  })().catch(e => { console.error(e); $('ltxt').textContent = 'The village could not be drawn on this device. A current version of Chrome, Edge, Firefox or Safari should work. (' + (e && e.message || e) + ')'; });
+})();
+</script>
+</body>
+</html>
