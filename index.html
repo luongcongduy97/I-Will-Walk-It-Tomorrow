@@ -488,98 +488,218 @@ const Opt = (() => {
 })();
 const saveOpt = () => Store.set('options', Opt);
 const $ = id => document.getElementById(id);
-// ===== [AUDIO] everything is synthesised with Web Audio: wind, snow, bells, the village song. No sound files, no borrowed tunes. =====
+// ===== [AUDIO] everything is synthesised with Web Audio: no sound files, no borrowed tunes. Each instrument is worked out once as a short buffer (struck bars, plucked and bowed strings, voices, grains of snow) and then played like a sampler =====
 const SND = (() => {
-  const A = {}, S = Sim, Ctx = window.AudioContext || window.webkitAudioContext, mtof = m => 440 * Math.pow(2, (m - 69) / 12), R = Math.random;
-  let ac = null, master, music, fx, wet, duckG, brown, white, rum, voices = 0, stage = 'title', next = 0, slot = 0, lastN = -1, bellT = 0;
+  const A = {}, S = Sim, Ctx = window.AudioContext || window.webkitAudioContext, mtof = m => 440 * Math.pow(2, (m - 69) / 12), R = Math.random, rr = (a, b) => a + (b - a) * R();
+  let ac = null, master, duckG, music, mdip, muff, fx, amb, wet, hills, env, voices = 0, stage = 'title', next = 0, slot = 0, lastN = -1, drawT = 0, bellN = 0, bellT = 0, heat = 0, stun = 0, envT = 0, wildT = 9, sleighX = null, sleighT = 0, solo = false;
   // The village song: 8 bars of 3/4 in D, 32 bell notes. Every house owns two of them, so the tune is only whole when every window is lit.
   const TUNE = [[0, 74], [2, 78], [3, 79], [4, 81], [6, 78], [8, 74], [10, 71], [11, 73], [12, 74], [14, 79], [15, 81], [16, 83], [18, 81], [20, 76], [22, 73], [24, 74], [26, 81], [27, 83], [28, 86], [30, 85], [32, 83], [34, 78], [35, 79], [36, 83], [37, 81], [38, 79], [40, 76], [41, 78], [42, 74], [44, 78], [45, 76], [46, 74]].map(([s, m], i) => ({ s, m, h: i < 16 ? i * 5 % 16 : (i * 11 + 3) % 16 }));
-  const CHORD = [[50, 57, 62, 66], [47, 54, 62, 66], [43, 55, 59, 62], [45, 52, 61, 64], [42, 57, 62, 66], [47, 54, 57, 62], [43, 55, 59, 64], [50, 57, 62, 66]];
   const PENT = [0, 2, 4, 7, 9], stepMidi = n => 62 + PENT[n % 5] + 12 * Math.floor(n / 5);
 
+  // ---- the workshop: plain arrays in, one AudioBuffer out ----
+  const SR = 44100, LO = 22050, KIT = {}, arr = (sec, sr = SR) => new Float32Array(sec * sr | 0);
+  const store = (ch, sr = SR) => { const b = new AudioBuffer({ length: ch[0].length, numberOfChannels: ch.length, sampleRate: sr }); ch.forEach((d, i) => b.copyToChannel(d, i)); return b; };
+  const norm = (ch, p = .8) => { let m = 1e-6; for (const d of ch) for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > m) m = a; } for (const d of ch) for (let i = 0; i < d.length; i++) d[i] *= p / m; return ch; };
+  const seam = (d, F = 4096) => { for (let i = 0; i < F; i++) { const k = i / F; d[i] = d[i] * Math.sqrt(k) + d[d.length - F + i] * Math.sqrt(1 - k); } return d.slice(0, d.length - F); };   // the end of a loop melts into its start
+  // something struck or plucked: partials [frequency, level, seconds until it is 60 dB down], a hair apart left and right
+  const modal = (sec, P, att = .002, wide = .0005) => [-1, 1].map(c => {
+    const n = SR * sec | 0, d = new Float32Array(n), A0 = att * SR | 0, F = n * .12 | 0;
+    for (const [f, a, t] of P) { if (f > 15000) continue; const w = TAU * f * (1 + c * wide * rr(.4, 1)) / SR, r = Math.pow(.001, 1 / (t * SR)), k = 2 * r * Math.cos(w), r2 = r * r, ph = rr(-.25, .25), N = Math.min(n, t * SR * 1.25 | 0); let y2 = a * Math.sin(ph - 2 * w) / r2, y1 = a * Math.sin(ph - w) / r; for (let i = 0; i < N; i++) { const y = k * y1 - r2 * y2; d[i] += y; y2 = y1; y1 = y; } }
+    for (let i = 0; i < A0; i++) d[i] *= .5 - .5 * Math.cos(Math.PI * i / A0); for (let i = 0; i < F; i++) d[n - 1 - i] *= i / F; return d;
+  });
+  const grain = (d, sr, at, f, tau, v, wrap, rise = 0) => { const n = tau * sr * 6 | 0, N = d.length, k = Math.exp(-1 / (tau * sr)), w = TAU * f / sr; let j = at * sr | 0, ph = 0, e = v; for (let i = 0; i < n; i++, j++) { if (j >= N) { if (!wrap) return; j -= N; } d[j] += Math.sin(ph) * e; ph += w * (1 + rise * i / n); e *= k; } };   // one crystal breaking, one bubble, one spark
+  const hiss = (d, sr, lo, hi, shape) => { let a = 0, a2 = 0, b = 0; const ka = 1 - Math.exp(-TAU * hi / sr), kb = 1 - Math.exp(-TAU * lo / sr); for (let i = 0; i < d.length; i++) { a += (R() * 2 - 1 - a) * ka; a2 += (a - a2) * ka; b += (a2 - b) * kb; d[i] += (a2 - b) * shape(i / sr); } };   // breath: noise between two corners
+  const drop = (d, sr, at, f0, f1, tau, v, bend = 22) => { let ph = 0; for (let i = at * sr | 0, t = 0; i < d.length; i++, t += 1 / sr) { ph += TAU * (f1 + (f0 - f1) * Math.exp(-t * bend)) / sr; d[i] += Math.tanh(1.6 * Math.sin(ph)) * v * Math.exp(-t / tau) * Math.min(1, t * 260); } };   // something soft and heavy
+  const swell = (t, a, r) => (t < a ? sstep(0, a, t) : Math.exp(-(t - a) / r));
+  const fft = (re, im) => {
+    const n = re.length; for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    for (let l = 2; l <= n; l <<= 1) { const h = l >> 1, wr = new Float64Array(h), wi = new Float64Array(h); for (let k = 0; k < h; k++) { wr[k] = Math.cos(TAU * k / l); wi[k] = Math.sin(TAU * k / l); } for (let i = 0; i < n; i += l) for (let k = 0; k < h; k++) { const p = i + k, q = p + h, x = re[q] * wr[k] - im[q] * wi[k], y = re[q] * wi[k] + im[q] * wr[k]; re[q] = re[p] - x; im[q] = im[p] - y; re[p] += x; im[p] += y; } }
+  };
+  // something held (bow, voice, breath): every partial is a small cloud of frequencies with random phases, so one inverse FFT gives a wide stereo loop without a seam. `core` is the share that stands perfectly still in the middle of its cloud: without it a held note would swell and fade at random. H: [multiple, level, extra width in Hz]
+  const cloud = (f, H, cents, core) => {
+    const N = 65536, re = new Float32Array(N), im = new Float32Array(N), put = (k, lr, li, Rr, Ri) => { re[k] += lr - Ri; im[k] += li + Rr; re[N - k] += lr + Ri; im[N - k] += Rr - li; };
+    for (const [n, a, w = 0] of H) { const c = f * n, b = c * (Math.pow(2, cents / 1200) - 1) + w + .15; if (c > LO * .46) continue; const k0 = Math.max(2, Math.floor((c - 3 * b) * N / LO)), k1 = Math.min(N / 2 - 2, Math.ceil((c + 3 * b) * N / LO)); for (let k = k0; k <= k1; k++) { const x = (k * LO / N - c) / b, g = a * Math.exp(-x * x) / Math.sqrt(b), p = R() * TAU, q = p + rr(-1.9, 1.9), lr = g * Math.cos(p), li = g * Math.sin(p), Rr = g * Math.cos(q), Ri = g * Math.sin(q); put(k, lr, li, Rr, Ri); }
+      if (!w) { const g = a * Math.sqrt(1.253 * N / LO * core / (1 - core)), p = R() * TAU, q = p + rr(-.9, .9); put(Math.round(c * N / LO), g * Math.cos(p), g * Math.sin(p), g * Math.cos(q), g * Math.sin(q)); } }
+    fft(re, im); let e = 0; for (let i = 0; i < N; i++) e += re[i] * re[i] + im[i] * im[i]; const s = .16 / Math.sqrt(e / N / 2 + 1e-12); for (let i = 0; i < N; i++) { re[i] *= s; im[i] *= s; } return store([re, im], LO);
+  };
+  const series = (f, top, lv) => { const H = []; for (let n = 1; n * f < top; n++) H.push([n, lv(n, n * f)]); return H; };
+  const pluck = (m, T0, at, tilt, die, body) => { const f = mtof(m), T = T0 * Math.pow(220 / f, .45); return modal(Math.min(2.8, T * 1.1), [...series(f, 6500, n => .75 * Math.abs(Math.sin(n * Math.PI * at)) / Math.pow(n, tilt)).slice(0, 15).map(([n, a]) => [f * n * Math.sqrt(1 + 1.5e-4 * n * n), a, T / (1 + die * (n - 1))]), ...body], .0022); };
+  const GRID = { str: 4, cho: 4, glass: 6, flute: 6, bass: 4 };             // one buffer serves the few notes around it
+  const MAKE = {
+    // the music box: a steel tine with a little celesta in it, on a wooden lid
+    box: m => { const f = mtof(m), T = 2.7 * Math.pow(440 / f, .5), b = Math.min(1, 700 / f); return store(modal(Math.min(2.8, T), [[f, .6, T], [f * 1.0013, .2, T * .8], [f * 2, .085, T * .5], [f * 3.01, .1 * b, T * .3], [f * 6.27, .035 * b, .13], [208, .05, .07], [342, .035, .05]], .0026)); },
+    harp: m => store(pluck(m, 2.3, .31, 1.5, .42, [[126, .05, .08], [243, .04, .06]])),
+    pizz: m => store(pluck(m, .62, .24, 1.35, .55, [[140, .09, .07], [285, .06, .05]])),
+    bass: m => { const f = mtof(m); return store(modal(1.7, [[f, .7, 1.5], [f * 2.001, .42, 1], [f * 3.003, .24, .7], [f * 4.01, .12, .45], [f * 5.02, .06, .3], [118, .1, .06]], .006, .0002)); },
+    str: m => { const f = mtof(m); return cloud(f, series(f, 7000, (n, h) => (1 + .7 * Math.exp(-Math.pow((h - 480) / 260, 2)) + .35 * Math.exp(-Math.pow((h - 1250) / 420, 2))) / Math.pow(n, 1.3)), 24, .72); },
+    cho: m => { const f = mtof(m), F = [[430, 150, 1], [840, 190, .55], [2550, 420, .09], [3300, 500, .05]]; return cloud(f, [...series(f, 5200, (n, h) => .12 / (n * n) + F.reduce((s, [c, w, g]) => s + g * Math.exp(-Math.pow((h - c) / w, 2)), 0) / Math.pow(n, .3)), [3, .05, 500]], 30, .76); },
+    glass: m => cloud(mtof(m), [[1, 1], [2, .2], [3, .06], [4.16, .03], [1.6, .05, 260]], 9, .95),
+    flute: m => cloud(mtof(m), [[1, 1], [2, .3], [3, .11], [4, .035], [5, .015], [2.2, .09, 420]], 6, .97),
+    church: () => { const f = 123.47, P = []; for (const [k, a, t] of [[.5, .3, 7], [1, .36, 5.2], [1.189, .25, 3.8], [1.498, .1, 2.6], [2, .42, 3.4], [2.4, .09, 1.6], [2.997, .16, 1.7], [4.01, .09, 1], [5.2, .045, .6], [6.5, .03, .4]]) P.push([f * k - .22, a * .6, t], [f * k + .3 + k * .1, a * .5, t * .9]); const c = modal(6, P, .005, .0002); for (const d of c) hiss(d, SR, 700, 2600, t => .5 * Math.exp(-t / .018)); return store(norm(c)); },   // a bell on B: its minor third is the D of the song, so midnight never clashes with it
+    ting: () => store(norm(modal(1, [[2349, 1, .9], [2356, .4, .7], [5661, .2, .24], [8850, .05, .1]], .002))),
+    jing: () => { const c = [arr(.42), arr(.42)]; for (let i = 0; i < 34; i++) { const f = 2700 * Math.pow(2.3, R()), at = .045 + (R() + R() + R() - 1.5) * .05, v = R() * R(), p = R(); for (const [k, a, t] of [[1, 1, 1], [1.52, .45, .7]]) { grain(c[0], SR, Math.max(0, at), f * k, .03 * t, v * a * p); grain(c[1], SR, Math.max(0, at), f * k, .03 * t, v * a * (1 - p)); } } return store(norm(c)); },
+    // one boot in snow: the heel packs it, the toe pushes off. Two humps of tiny crystals over a soft low press
+    step: () => { const d = arr(.27), toe = rr(.085, .115), at = h => Math.max(0, (h ? .028 : toe + .022) + (R() + R() - 1) * (h ? .03 : .042)); for (let i = 0; i < 230; i++) { const h = R() < .56; grain(d, SR, at(h), 420 * Math.pow(6.4, R()), rr(.0006, .003), .5 * Math.pow(R(), 3) * (h ? 1 : .7)); } for (let i = 0; i < 60; i++) { const h = R() < .6; grain(d, SR, at(h), 170 * Math.pow(3, R()), rr(.004, .011), .22 * R() * R() * (h ? 1 : .6)); } hiss(d, SR, 260, 1900, t => .9 * (Math.exp(-Math.pow((t - .03) / .018, 2)) + .55 * Math.exp(-Math.pow((t - toe - .02) / .024, 2)))); drop(d, SR, .004, 105, 62, .026, .3); return store(norm([d])); },
+    ice: () => { const d = modal(.3, [[172, .5, .13], [431, .4, .08], [790, .28, .06], [1340, .14, .045], [2480, .05, .03]].map(([f, a, t]) => [f * rr(.93, 1.07), a, t]), .002)[0]; for (let i = 0; i < 14; i++) grain(d, SR, R() * .06, rr(1500, 3400), rr(.001, .004), .07 * R()); return store(norm([d], .7)); },
+    flump: () => { const d = arr(.8); drop(d, SR, 0, 92, 48, .09, .55); hiss(d, SR, 60, 620, t => 2.4 * swell(t, .014, .1)); for (let i = 0; i < 190; i++) grain(d, SR, Math.pow(R(), 1.7) * .6, 280 * Math.pow(5, R()), rr(.001, .005), .16 * Math.pow(R(), 3)); return store(norm([d])); },   // snow falling on snow
+    powder: () => { const c = [arr(1.3), arr(1.3)]; for (const d of c) { hiss(d, SR, 500, 3000, t => swell(t, .02, .2)); for (let i = 0; i < 260; i++) { const u = Math.pow(R(), 2); grain(d, SR, u * 1.1, 900 * Math.pow(4, R()), rr(.0008, .004), .12 * R() * R() * (1 - u * .6)); } } return store(norm(c)); },
+    boom: () => { const c = [arr(2), arr(2)], hit = [.03, .1, .19].map(t => t + R() * .03); for (const d of c) { drop(d, SR, 0, 118, 40, .2, .8, 14); hiss(d, SR, 50, 520, t => 3 * swell(t, .01, .2)); for (const h of hit) for (const f of [196, 318, 505, 870]) grain(d, SR, h, f * rr(.95, 1.05), .02, .16); hiss(d, SR, 260, 1500, t => (t < .3 ? 0 : .5 * swell(t - .3, .22, .3))); for (let i = 0; i < 420; i++) grain(d, SR, Math.pow(R(), 1.5) * 1.6, 200 * Math.pow(8, R()), rr(.001, .006), .22 * Math.pow(R(), 3)); } return store(norm(c, .9)); },   // a ball against a wooden wall, then the roof lets go of its snow
+    felt: () => { const d = arr(.5); drop(d, SR, 0, 96, 58, .1, .8); hiss(d, SR, 80, 420, t => 1.2 * Math.exp(-t / .02)); return store(norm([d])); },
+    wood: () => store(norm([modal(.22, [[232, .6, .1], [418, .45, .07], [696, .25, .05], [1180, .1, .03]], .0015)[0]])),
+    tock: () => store(norm([modal(.14, [[520, .6, .07], [1040, .3, .04], [1610, .12, .025]], .0014)[0]])),
+    match: () => { const d = arr(.9); hiss(d, SR, 900, 3400, t => .9 * swell(t, .03, .035)); hiss(d, SR, 90, 700, t => (t < .07 ? 0 : 1.7 * swell(t - .07, .07, .16))); return store(norm([d])); },   // a wick catches
+    sigh: () => { const c = [arr(1.6), arr(1.6)]; for (const d of c) hiss(d, SR, 320, 1700, t => Math.pow(Math.sin(Math.PI * Math.min(1, t / 1.6)), 3)); return store(norm(c, .6)); },
+    back: () => { const H = [62, 69, 74, 78, 81], c = modal(1.5, H.flatMap((m, i) => [[mtof(m), .5 - i * .06, 1.5], [mtof(m) * 2, .08, .8]]), .01, .001); for (const d of c) d.reverse(); for (const d of c) for (let i = 0; i < 1400; i++) d[d.length - 1 - i] *= i / 1400; return store(norm(c)); },   // a chord that arrives before it is struck: tomorrow, borrowed
+    owl: () => { const d = arr(2); let ph = 0; for (let i = 0; i < d.length; i++) { const t = i / SR; let a = 0, f = 392; for (const [b, l] of [[0, .34], [.62, .16], [.86, .62]]) if (t > b && t < b + l) { const u = (t - b) / l; a = Math.pow(Math.sin(Math.PI * u), .7); f = 392 * (1 + .035 * Math.sin(Math.PI * u) - .03 * u); } ph += TAU * f / SR; d[i] = a * (Math.sin(ph) + .1 * Math.sin(2 * ph) + .05 * (R() * 2 - 1)); } return store(norm([d], .6)); },
+    robin: () => { const d = arr(1.7); let t0 = .02; while (t0 < 1.35) { const l = rr(.05, .13), f0 = rr(2500, 3500), f1 = f0 * rr(.8, 1.22), w = rr(0, .05), k = rr(24, 40), v = rr(.4, 1); let ph = 0; for (let i = 0, n = l * SR | 0, o = t0 * SR | 0; i < n && o + i < d.length; i++) { const u = i / n; ph += TAU * lerp(f0, f1, u) * (1 + w * Math.sin(u * k)) / SR; d[o + i] += Math.sin(ph) * v * Math.pow(Math.sin(Math.PI * u), 2); } t0 += l + rr(.02, .12); } return store(norm([d], .6)); },
+    // loops
+    brown: () => { let d = arr(7, LO), l = 0; for (let i = 0; i < d.length; i++) d[i] = l = (l + .03 * (R() * 2 - 1)) / 1.02; let q = 0, x = 0; for (let i = 0; i < d.length; i++) { const y = d[i] - x + .996 * q; x = d[i]; q = y; d[i] = y; } return store(norm([seam(d)], .9), LO); },
+    white: () => { const d = arr(3.1); for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1; return store([seam(d)]); },
+    roll: () => { const c = [arr(4, LO), arr(4, LO)]; for (let k = 0; k < 1500; k++) { const at = R() * 4, f = 85 * Math.pow(12, Math.pow(R(), 1.5)), tau = rr(.002, .012), v = Math.pow(R(), 4) * .8, p = rr(.25, .75); grain(c[0], LO, at, f, tau, v * p, true); grain(c[1], LO, at, f, tau, v * (1 - p), true); } return store(norm(c, .9), LO); },
+    brook: () => { const c = [arr(6, LO), arr(6, LO)]; for (let k = 0; k < 380; k++) { const at = R() * 6, f = 330 * Math.pow(4.4, R()), tau = rr(.005, .026), v = R() * R(), p = R(), u = rr(.1, .9); grain(c[0], LO, at, f, tau, v * p, true, u); grain(c[1], LO, at, f, tau, v * (1 - p), true, u); } return store(norm(c, .8), LO); },
+    fire: () => { const c = [arr(6.2, LO), arr(6.2, LO)].map(d => { hiss(d, LO, 60, 420, t => .5 + .28 * Math.sin(t * 5.1) * Math.sin(t * 2.3)); return seam(d); }); for (let k = 0; k < 26; k++) { const at = R() * 5.9, n = 1 + (R() * R() * 6 | 0), p = rr(.2, .8); for (let i = 0; i < n; i++) { const f = 500 * Math.pow(4.5, R()), v = .5 * R() * R(), a = at + i * rr(.012, .05); grain(c[0], LO, a % 5.9, f, rr(.001, .005), v * p, true); grain(c[1], LO, a % 5.9, f, rr(.001, .005), v * (1 - p), true); } } return store(norm(c), LO); },
+  };
+  const SHOTS = { step: 8, ice: 4, jing: 4, flump: 3, powder: 2,  robin: 4 };   // how many takes of the sounds that come often: the ear must not catch the same one twice
+  const kit = (k, m = 0) => KIT[k + m] ||= MAKE[k](m), last = {}, take = k => { const n = SHOTS[k]; if (!n) return kit(k); let i = R() * n | 0; if (i === last[k]) i = (i + 1) % n; last[k] = i; return kit(k, i); };
+  // made in small slices behind the loading screen; whatever is not ready yet is made the moment it is needed
+  A.warm = () => { const Q = [], span = (k, a, b) => { const g = GRID[k] || 3; for (let m = Math.round(a / g) * g; m <= Math.round(b / g) * g; m += g) Q.push([k, m]); }; for (const k in MAKE) if (!MAKE[k].length) for (let i = 0; i < (SHOTS[k] || 1); i++) Q.push([k, i]); span('box', 62, 98); span('str', 50, 70); span('glass', 62, 90); span('harp', 47, 81); span('flute', 64, 76); span('bass', 31, 50); span('pizz', 45, 70); span('cho', 54, 74); const go = () => { const q = Q.shift(); if (!q) return; try { kit(...q); } catch (e) { return; } setTimeout(go, 4); }; setTimeout(go, 0); };
+
+  // ---- the desk ----
   const gain = (v, to) => { const g = ac.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
   const filt = (type, f, q, to) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; if (to) b.connect(to); return b; };
-  const pan = (x, to) => { if (!ac.createStereoPanner) return to; const p = ac.createStereoPanner(); p.pan.value = clamp(x / 19, -.85, .85); p.connect(to); return p; };
-  const end = (src, ...n) => { voices++; src.onended = () => { voices--; try { src.disconnect(); for (const q of n) q.disconnect(); } catch (e) {} }; };
-  const noiseBuf = (sec, br) => { const n = ac.sampleRate * sec | 0, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); let l = 0, mx = 1e-6; for (let i = 0; i < n; i++) { const w = R() * 2 - 1; l = br ? (l + .02 * w) / 1.02 : w; d[i] = l; mx = Math.max(mx, Math.abs(l)); } const F = 2048; for (let i = 0; i < n; i++) d[i] *= .9 / mx; for (let i = 0; i < F; i++) { const k = i / F; d[i] = d[i] * k + d[n - F + i] * (1 - k); } return b; };
-  const loop = (b, to, rate = 1) => { const s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.playbackRate.value = rate; s.connect(to); s.start(0, R() * 2); return s; };
-  const lfo = (f, d, p) => { const o = ac.createOscillator(), g = gain(d, p); o.frequency.value = f; o.connect(g); o.start(); };
+  const pan = (x, to) => { if (!ac.createStereoPanner) return gain(1, to); const p = ac.createStereoPanner(); p.pan.value = clamp(x / 24, -.75, .75); p.connect(to); return p; };
+  const ease = (p, v, k = .1) => p.setTargetAtTime(v, ac.currentTime, k);
+  const loop = (k, to, rate = 1, m = 0) => { const s = ac.createBufferSource(); s.buffer = kit(k, m); s.loop = true; s.playbackRate.value = rate; s.connect(to); s.start(0, R() * s.buffer.duration); return s; };
+  // One sound. v: level, x: where in the village (-19..19), to: bus, w: how much hall, lp: how dark, e: how much comes back from the hills; a, h, r: attack, hold and release of a held sound
+  function play(buf, t, v, { x = 0, to = fx, w = 0, lp = 0, e = 0, rate = 1, a = 0, h = 0, r = 0, vib = 0, keep = false } = {}) {
+    if (!keep && voices > (to === music ? 90 : 130)) return; const s = ac.createBufferSource(), g = ac.createGain(), p = pan(x, to), n = [g, p]; let o = s; s.buffer = buf; s.playbackRate.value = rate;
+    if (lp) { o = filt('lowpass', lp, .3); s.connect(o); n.push(o); } o.connect(g); g.connect(p); if (w) { const q = gain(w, wet); g.connect(q); n.push(q); } if (e) { const q = gain(e, hills); g.connect(q); n.push(q); }
+    let end = t + buf.duration / rate; if (r) { end = t + a + h + r; s.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.setValueAtTime(v, t + a + h); g.gain.setTargetAtTime(0, t + a + h, r / 5.5); } else g.gain.value = v;
+    if (vib) { const l = ac.createOscillator(), d = gain(0, s.playbackRate); l.frequency.value = rr(4.6, 5.2); l.connect(d); d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(vib * rate, t + a + Math.max(.3, h)); l.start(t); l.stop(end); n.push(l, d); }
+    voices++; s.onended = () => { voices--; for (const q of n) q.disconnect(); s.disconnect(); }; s.start(t, r ? R() * buf.duration : 0); s.stop(end + .03);
+  }
+  const note = (k, m, t, v, o) => { const g = GRID[k] || 3, b = Math.round(m / g) * g; play(kit(k, b), t, v, Object.assign({}, o, { rate: Math.pow(2, (m - b) / 12) })); };
+  const soft = m => Math.min(1, Math.pow(2, (76 - m) / 26));              // the higher the bell, the lighter the hammer
 
   function build() {
-    ac = new Ctx(); const comp = ac.createDynamicsCompressor(); comp.threshold.value = -9; comp.knee.value = 8; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .22; comp.connect(ac.destination);
-    master = gain(0, comp); duckG = gain(1, master); music = gain(1.75, duckG); fx = gain(1, duckG); brown = noiseBuf(5, true); white = noiseBuf(1.2, false);
-    const ir = ac.createBuffer(2, ac.sampleRate * 2.8 | 0, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let l = 0; for (let i = 0; i < d.length; i++) { const t = i / d.length; l += (R() * 2 - 1 - l) * lerp(.75, .12, t); d[i] = l * Math.pow(1 - t, 2.6); } } const cv = ac.createConvolver(); cv.buffer = ir; cv.connect(gain(.55, duckG)); wet = gain(1, cv);
-    // wind: two slow bands of brown noise
-    const w1 = gain(.11, duckG), f1 = filt('bandpass', 330, .8, w1); loop(brown, f1, 1.3); lfo(.07, 150, f1.frequency); lfo(.05, .05, w1.gain); const w2 = gain(.05, duckG), f2 = filt('bandpass', 900, 2.2, w2); loop(brown, f2, 2.2); lfo(.043, 320, f2.frequency); lfo(.11, .03, w2.gain);
-    // one rumble shared by all snowballs: louder, brighter and further to the side they are on
-    const p = ac.createStereoPanner ? ac.createStereoPanner() : gain(1), g = gain(0, p), f = filt('lowpass', 110, .9, g); p.connect(duckG); loop(brown, f, .8); const g2 = gain(0, p), f3 = filt('bandpass', 1500, .7, g2); loop(white, f3, .5); const am = gain(.3, g), o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = 41; o.connect(am); o.start(); rum = { p, g, f, g2, o, v: 0 };
-    A.volume(); next = ac.currentTime + .1;
+    ac = new Ctx(); const out = ac.createWaveShaper(), curve = new Float32Array(4097); for (let i = 0; i < 4097; i++) { const x = i / 1024 - 2, a = Math.abs(x); curve[i] = Math.sign(x) * (a < .7 ? a : .7 + .19 * Math.tanh((a - .7) / .19)); } out.curve = curve; out.connect(ac.destination);   // whatever still gets through is rounded off, never clipped
+    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -13; comp.knee.value = 14; comp.ratio.value = 3.5; comp.attack.value = .008; comp.release.value = .26; comp.connect(gain(.5, out));
+    const air = filt('highshelf', 6500, .7, comp); air.gain.value = -3; master = gain(0, filt('highpass', 32, .6, air)); duckG = gain(1, master);
+    mdip = gain(1, duckG); muff = filt('lowpass', 17000, .2, mdip); music = gain(.86, muff); fx = gain(1, duckG); amb = gain(1, duckG);
+    // the hall: snow swallows the treble first, the low end last
+    const n = ac.sampleRate * 3 | 0, ir = ac.createBuffer(2, n, ac.sampleRate), k1 = 1 - Math.exp(-TAU * 3800 / ac.sampleRate), k2 = 1 - Math.exp(-TAU * 700 / ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let l1 = 0, l2 = 0; for (let i = 0; i < n; i++) { const t = i / ac.sampleRate, q = R() * 2 - 1; l1 += (q - l1) * k1; l2 += (l1 - l2) * k2; d[i] = (l2 * 2.2 * Math.exp(-2.5 * t) + (l1 - l2) * Math.exp(-3.3 * t) + (q - l1) * .3 * Math.exp(-10 * t)) * Math.min(1, t / .02) * Math.min(1, (3 - t) * 4); } }
+    const cv = ac.createConvolver(); cv.buffer = ir; cv.connect(filt('highpass', 190, .5, gain(.9, duckG))); wet = gain(1, cv);
+    hills = gain(1); for (const [s, d] of [[-14, .27], [14, .41]]) { const l = ac.createDelay(1), f = filt('lowpass', 900, .3), b = gain(.3, l); l.delayTime.value = d; hills.connect(l); l.connect(f); f.connect(b); f.connect(pan(s, duckG)); f.connect(gain(.35, wet)); }
+    // the air: one ear at each end of the village, so a gust is heard crossing it from left to right like it is seen
+    env = { wind: [-14, 14].map(x => { const p = pan(x * 1.2, amb), low = gain(0, p), top = gain(0, p), sing = gain(0, p), f = filt('bandpass', 300, .6, low), q = filt('bandpass', 1500, .5, top), h = filt('bandpass', 560, 11, sing); loop('brown', f, rr(.9, 1.15)); loop('white', q, .7); loop('brown', h, rr(1.4, 1.7)); return { x, low, top, sing, f, q, h }; }) };
+    const place = (k, rate) => { const p = pan(0, amb), g = gain(0, p), f = filt('lowpass', 2000, .3, g); return { p, g, f, s: loop(k, f, rate) }; }; env.brook = place('brook', 1); env.fire = place('fire', 1);
+    env.ball = place('roll', 1); env.sub = place('brown', .5); const turn = ac.createOscillator(), tg = gain(0, env.ball.g.gain); turn.frequency.value = .9; turn.connect(tg); turn.start(); env.turn = { o: turn, g: tg };   // all snowballs share one rumble, heavier once in every turn
+    env.held = gain(0, wet); for (const [m, v] of [[50, 1], [57, .8], [62, .5]]) loop('glass', gain(v, env.held), Math.pow(2, (m - 60) / 12), 60);
+    A.volume(); next = ac.currentTime + .15;
   }
-  // ---- instruments ----
-  const tone = (f, t, peak, dec, to, type = 'sine', att = .003) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(peak, t + att); g.gain.exponentialRampToValueAtTime(.0001, t + dec); o.connect(g); g.connect(to); o.start(t); o.stop(t + dec + .03); end(o, g); return o; };
-  const box = (m, t, v, x = 0, rev = .5) => { const f = mtof(m), out = pan(x, music), g = gain(1, out); if (rev) { const s = gain(rev, wet); g.connect(s); } tone(f, t, .15 * v, 1.5, g); tone(f * 3.01, t, .045 * v, .55, g); tone(f * 6.07, t, .02 * v, .22, g); setTimeout(() => { try { g.disconnect(); } catch (e) {} }, (t - ac.currentTime + 2) * 1000); };
-  const airy = (m, t, v, x) => { const f = mtof(m), g = gain(1, wet), d = gain(.35, pan(x, music)); g.connect(d); tone(f, t, .12 * v, 1.1, g, 'triangle', .02); tone(f * 2.003, t, .05 * v, .8, g, 'sine', .03); setTimeout(() => { try { g.disconnect(); d.disconnect(); } catch (e) {} }, (t - ac.currentTime + 2) * 1000); };
-  const church = (t, v) => { const f = 146.8, g = gain(1, fx); g.connect(gain(.7, wet)); [[.5, .22, 4.2], [1, .3, 3.4], [1.19, .16, 2.4], [1.5, .1, 1.9], [2, .2, 2.2], [2.74, .09, 1.2], [4.1, .05, .7]].forEach(([k, a, d]) => tone(f * k, t, a * v, d, g, 'sine', .004)); burst(t, 2200, 900, 1, .08 * v, .06, g); };
-  const burst = (t, f0, f1, q, peak, dur, to, type = 'bandpass') => { const n = ac.createBufferSource(), b = filt(type, f0, q), g = ac.createGain(); n.buffer = white; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(peak, t + Math.min(.012, dur * .2)); g.gain.exponentialRampToValueAtTime(.0001, t + dur); n.connect(b); b.connect(g); g.connect(to); n.start(t, R() * .6, dur + .05); end(n, b, g); };
-  const thump = (t, f0, f1, peak, dur, to) => { const o = tone(f0, t, peak, dur, to, 'sine', .005); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * .8); };
-  const jingle = (t, v, to = music) => { for (const f of [5200, 6700, 8100]) tone(f * (.98 + R() * .04), t, .012 * v, .16, to); burst(t, 8200, 9500, 1.2, .03 * v, .09, to); };
-  const ting = (t, v, to) => { tone(2349, t, .016 * v, .5, to); tone(3520 * 1.01, t, .009 * v, .32, to); };      // the bell on the scarf
-  const crunch = (x, v, ice) => { const t = ac.currentTime, o = pan(x, fx); if (ice) { burst(t, 3800, 5200, 3, .05 * v, .05, o); tone(1500 + R() * 500, t, .012 * v, .07, o); return; } for (let i = 0; i < 3; i++) burst(t + i * (.018 + R() * .012), 1500 + R() * 1300, 900 + R() * 500, 1.1, (.085 - i * .02) * v, .055 + R() * .03, o); thump(t, 120, 62, .05 * v, .08, o); };
 
   // ---- the band ----
-  const LAY = { title: [1, 1, 0, 0, 96], opening: [0, 0, 0, 0, 96], night1: [1, .7, 0, 0, 100], night2: [1, .85, .8, 0, 106], night3: [1, .9, 1, 1, 116], dawn: [1, 1, 1, .8, 112], finale: [0, .5, 0, 0, 88], home: [0, .6, 0, 0, 88], card: [.6, .8, 0, 0, 92], end: [1.15, 1.1, .8, .7, 98] };   // bells, pad, bass, sleigh bells, tempo
-  function schedule(t, sl, dur) {
-    const [bl, pd, bs, sb] = LAY[stage] || LAY.night1, bar = Math.floor(sl / 6), b = sl % 6, ch = CHORD[bar];
-    if (pd && b === 0) for (const m of ch) { const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), f = filt('lowpass', 520 + m * 5, .4), L = dur * 6; o.type = 'triangle'; o2.type = 'sawtooth'; o.frequency.value = mtof(m); o2.frequency.value = mtof(m) * 1.004; const og = gain(.18, f); o.connect(f); o2.connect(og); f.connect(g); g.connect(music); g.connect(wet); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.021 * pd, t + L * .45); g.gain.linearRampToValueAtTime(.0001, t + L * 1.25); o.start(t); o2.start(t); o.stop(t + L * 1.3); o2.stop(t + L * 1.3); end(o, f, g); end(o2, og); }
-    if (bs && b === 0) { tone(mtof(ch[0] - 12), t, .15 * bs, dur * 4, music, 'triangle', .01); } if (bs && (b === 2 || b === 4)) for (const m of ch.slice(1)) tone(mtof(m), t, .016 * bs, dur * 1.4, music, 'triangle', .006);
-    if (sb && b % 2 === 0) jingle(t, sb * (b ? .75 : 1.1));
-    if (bl) for (const n of TUNE) if (n.s === sl) { const h = S.houses[n.h], T = stage === 'title'; if (T || S.isLit(h) && (n.h || S.inside)) { if (!T && h.st === 'loan') airy(n.m, t, .8 * bl, h.def.x); else box(n.m, t, .62 * bl, h.def.x); } }
-    if (S.phase === 'night' && S.night > 1 && S.clock > .8 && S.clock < 1 && !S.draw && b % 2 === 0) tone(b ? 1250 : 1650, t, .02, .05, fx, 'square', .001);
+  // bass first, then the voicing the strings hold
+  const CH = { D: [38, 54, 57, 62, 66], D9: [38, 54, 57, 62, 64], Df: [42, 57, 62, 66], Bm: [35, 54, 59, 62, 66], Bm7: [35, 54, 57, 62, 66], G: [43, 55, 59, 62], G7: [43, 54, 59, 62, 69], As: [33, 57, 62, 64, 69], A: [33, 57, 61, 64, 69], A7: [33, 55, 61, 64, 69], Ag: [43, 57, 61, 64], Em: [40, 55, 59, 62, 64], Fm: [42, 57, 61, 64, 66] };
+  // Three ways through the tune, and a bridge that lets the bells rest. The bridge always ends on E, leaning on the D that opens the song: that note belongs to your own house
+  const PART = { a: ['D', 'Bm7', 'G', 'As A', 'Df', 'Bm', 'Em A7', 'D'], b: ['D9', 'Bm7', 'G7', 'A', 'Bm7', 'Fm', 'G7 A7', 'D'], c: ['Bm7', 'G7', 'Em', 'As A', 'Bm', 'Fm', 'G7 A7', 'D9'], x: ['G', 'Df', 'Em', 'D9', 'G7', 'Ag', 'Fm Bm7', 'As A7'] };
+  for (const k in PART) PART[k] = PART[k].map(b => b.split(' ').map(c => CH[c]));
+  const LINE = { x: [[0, 71, 4], [4, 74, 2], [6, 69, 6], [12, 67, 4], [16, 71, 2], [18, 66, 6], [24, 71, 4], [28, 74, 2], [30, 76, 4], [34, 73, 2], [36, 73, 4], [40, 74, 2], [42, 76, 6]], b: [[0, 69, 6], [6, 66, 4], [10, 69, 2], [12, 71, 6], [18, 69, 3], [21, 67, 3], [24, 66, 6], [30, 64, 2], [32, 69, 4], [36, 71, 4], [40, 67, 2], [42, 66, 6]] }; LINE.c = LINE.b;   // what the flute sings, in the bridge and under the tune
+  const L0 = { bell: 0, harp: 0, str: 0, cho: 0, flu: 0, bass: 0, piz: 0, jin: 0, bpm: 96, f: 'abx' }, LAY = {
+    title: { bell: 1, harp: .75, str: .9, cho: .35, flu: .7, bass: .55, jin: .3, bpm: 94 }, opening: {},
+    night1: { bell: 1, harp: .55, str: .8, flu: .55, bass: .35, bpm: 98 }, night2: { bell: 1, harp: .7, str: .9, flu: .7, bass: .8, piz: .55, bpm: 104, f: 'axb' }, night3: { bell: 1, harp: .6, str: 1, cho: .5, flu: .7, bass: 1, piz: .8, jin: .75, bpm: 114, f: 'acx' },
+    dawn: { bell: 1, harp: .9, str: 1, cho: .35, flu: .8, bass: .9, piz: .6, jin: .45, bpm: 108, f: 'bax' }, finale: { str: .55, bpm: 86 }, home: { str: .7, harp: .3, bpm: 84 }, card: { bell: .6, str: .85, harp: .35, bpm: 92, f: 'ab' }, end: { bell: 1.1, harp: .9, str: 1, cho: .85, flu: .8, bass: .9, piz: .5, jin: .6, bpm: 98 },
+  }; for (const k in LAY) LAY[k] = Object.assign({}, L0, LAY[k]);
+  const lay = () => LAY[stage] || LAY.night1, ARP = [[0, 2, 3, 4, 5, 3], [0, 3, 4, 5, 6, 4], [1, 2, 4, 6, 5, 3]];
+  function schedule(t, d) {
+    const L = lay(), k = L.f[Math.floor(slot / 48) % L.f.length], sl = slot % 48, bar = sl / 6 | 0, b = sl % 6, two = PART[k][bar], ch = two[b > 3 && two[1] ? 1 : 0], here = { to: music }, hum = () => t + R() * .009;
+    const due = S.houses.filter(h => h.def.n && h.def.n <= Math.max(1, S.night)), full = stage === 'title' ? 1 : due.length ? due.filter(S.isLit).length / due.length : 1;   // the band opens up as the windows do
+    if (L.str && (b === 0 || b === 4 && two[1])) { const n = d * (b ? 2 : two[1] ? 4 : 6), a = Math.min(.8, n * .42), len = { a, h: n - a * .6, r: n * .8 }; ch.slice(1).forEach((m, i) => { note('str', m, t, .15 * L.str, { ...here, ...len, x: (i - 1.5) * 9, w: .3, lp: 900 + 2100 * full }); if (L.cho && i) note('cho', m, t, .2 * L.cho, { ...here, ...len, x: (1.5 - i) * 9, w: .6 }); }); }
+    if (L.harp && (L.harp > .5 || b % 2 === 0)) { const T = [ch[0] + 12, ...ch.slice(1), ch[1] + 12, ch[2] + 12, ch[3] + 12], i = ARP[(bar + (k === 'x' ? 1 : 0)) % 3][b]; note('harp', T[Math.min(i, T.length - 1)], hum(), (b ? .17 : .23) * L.harp * rr(.85, 1), { ...here, x: -6, w: .28 }); }
+    if (L.bass && b === 0) note('bass', ch[0], t, .34 * L.bass, here); if (L.bass > .7 && b === 4 && bar % 2) note('bass', two[1] ? ch[0] : ch[0] + (ch[0] < 39 ? 7 : -5), t, .2 * L.bass, here);
+    if (L.piz && (b === 2 || b === 4)) ch.slice(-3).forEach((m, i) => note('pizz', m, t + i * .006 - (b === 2 ? .008 : 0), .16 * L.piz * (b === 2 ? 1 : .8), { ...here, x: 7, w: .18 }));
+    if (L.jin && b % 2 === 0) play(take('jing'), hum(), .09 * L.jin * (b ? .6 : 1), { ...here, x: 9, w: .25, lp: 6500, rate: rr(.94, 1.06) });
+    if (L.flu && LINE[k]) for (const [s, m, n] of LINE[k]) if (s === sl) note('flute', m, t + .01, (k === 'x' ? .42 : .2) * L.flu, { ...here, a: .09, h: n * d - .16, r: .5, x: 5, w: .6, vib: .0045, lp: 3200 });
+    if (L.bell && k !== 'x') for (const n of TUNE) if (n.s === sl) {
+      const h = S.houses[n.h], T = stage === 'title', v = L.bell * (b ? .8 : 1) * rr(.9, 1); if (!T && !(S.isLit(h) && (n.h || S.inside))) continue;
+      if (!T && h.st === 'loan') note('glass', n.m, t, .24 * v * soft(n.m), { ...here, a: .03, h: d, r: .9, x: h.def.x, w: .8 });          // borrowed light rings hollow until it is paid for
+      else { note('box', n.m, hum(), .29 * v * soft(n.m), { ...here, x: h.def.x, w: .42 }); if (k !== 'a' && full > .99) note('box', n.m + 12, t + .012, .07 * v, { ...here, x: -h.def.x, w: .8 }); if (stage === 'end' && k !== 'a') note('cho', n.m - 12, t, .16, { ...here, a: .08, h: d * 1.4, r: .6, w: .7 }); }
+    }
+    if (heat > .1) { note('pizz', ch[0] + (b === 3 ? 19 : 12), t, .25 * heat * (b % 2 ? .55 : 1), here); if (b % 2 === 0) play(kit('felt'), t, .26 * heat * (b ? .7 : 1), here); }   // something is rolling: the low strings start to run
+    if (S.phase === 'night' && S.night > 1 && S.clock > .8 && S.clock < 1 && !S.draw && b % 2 === 0) play(kit('tock'), t, .07 + .5 * (S.clock - .8), { rate: b === 2 ? .84 : 1, w: .25, lp: 1900 });
   }
 
   // ---- what the game tells the band ----
+  const chord = (k, ms, t, v, o) => ms.forEach((m, i) => note(k, m, t + i * (o.gap || 0), v * (o.fall ? 1 - i * o.fall : 1), Object.assign({ x: 0 }, o)));
+  const jingle = (t, v, x, n = 3) => { for (let i = 0; i < n; i++) play(take('jing'), t + i * .15 + R() * .01, v * (i % 2 ? .65 : 1), { x, w: .35, lp: 6500, rate: rr(.95, 1.05) }); };
+  const dip = (v, hold, back) => { const t = ac.currentTime, g = mdip.gain; g.cancelScheduledValues(t); g.setTargetAtTime(v, t, .03); g.setTargetAtTime(1, t + hold, back); };   // the music steps aside for something big
+  const own = h => TUNE.filter(q => q.h === h.id);
   A.on = e => {
-    if (!ac || ac.state !== 'running') return; const t = ac.currentTime + .005;
-    if (voices > 150 && e.t !== 'crash' && e.t !== 'burst') return;
+    if (!ac || ac.state !== 'running') return; const t = ac.currentTime + .005, x = e.x ?? (e.h ? e.h.def.x : 0), at = { x };
     switch (e.t) {
-      case 'foot': crunch(e.x, e.far ? .9 * clamp(1 - e.far / 11, .1, 1) : .9, S.night !== 1 && riverD(e.x, e.z) < 0); if (S.scarf && !e.far && e.side) ting(t + .03, 1, pan(e.x, fx)); break;
-      case 'gstep': airy(stepMidi(e.note), t, 1.25, e.x); if (e.g.scarf && e.i % 2) ting(t + .03, 1.2, wet); break;                                         // borrowed: far away, in light
-      case 'step': box(stepMidi(e.note), t, 1.35, e.x, .35); tone(mtof(stepMidi(e.note) - 12), t, .06, .5, music, 'triangle'); break;   // repaid: the same phrase, near and warm
-      case 'arrive': case 'lit': { const n = TUNE.filter(q => q.h === e.h.id), x = e.h.def.x; n.forEach((q, i) => box(q.m, t + i * .13, 1.2, x)); box(n[1].m + 12, t + .27, .7, x); burst(t, 500, 1500, .8, .07, .25, pan(x, fx)); break; }
-      case 'late': jingle(t, 2.2, fx); jingle(t + .14, 1.6, fx); jingle(t + .28, 2, fx); break;
-      case 'kid': ting(t, 1.6, pan(e.x, fx)); ting(t + .5, 1.1, pan(e.x, fx)); break;                                                            // a small bell on a yellow scarf, two nights before it is yours
-      case 'guest': for (let i = 0; i < 3; i++) { thump(t + i * .17, 210, 120, .16, .1, fx); burst(t + i * .17, 1400, 900, 2, .05, .05, fx); } jingle(t + .8, 2, fx); jingle(t + .95, 1.5, fx); break;
-      case 'scarf': jingle(t, 2, fx); ting(t + .1, 2, fx); ting(t + .24, 1.6, fx); break;
-      case 'enter': thump(t + .1, 150, 70, .12, .12, fx); break;
-      case 'inside': box(74, t + .25, 1.7, HOUSES[0].x, 1); box(62, t + .25, .9, HOUSES[0].x, .8); break;                               // the first note of the village song
-      case 'borrow': burst(t, 500, 2600, 1.4, .09, .5, wet); break;
-      case 'roll': thump(t, 80, 38, .4, .5, fx); burst(t, 900, 300, .8, .12, .4, fx); break;
-      case 'swallow': thump(t, 190, 70, .16, .14, pan(e.x, fx)); break;
-      case 'pick': tone(520 + R() * 260, t, .07, .12, pan(e.x, fx), 'triangle'); thump(t, 240, 110, .1, .1, fx); break;
-      case 'hit': { thump(t, 150, 42, .5, .35, fx); burst(t, 1800, 400, .7, .22, .3, fx); const o = tone(900, t + .06, .05, .5, fx, 'triangle', .02); o.frequency.setValueAtTime(900, t + .06); o.frequency.exponentialRampToValueAtTime(260, t + .5); break; }
-      case 'up': tone(520, t, .035, .12, fx, 'triangle'); tone(780, t + .07, .035, .14, fx, 'triangle'); break;
-      case 'burst': { [62, 66, 69, 74, 78, 81, 86].forEach((m, i) => box(m, t + i * .055, 1.15 - i * .06, e.x)); burst(t, 2500, 9000, .8, .12, .7, wet, 'highpass'); thump(t, 130, 50, .3, .3, fx); if (e.d.last) [74, 81, 86, 90].forEach((m, i) => box(m, t + .9 + i * .28, 1.2, 0)); break; }
-      case 'crash': { const p = pan(e.x, fx); thump(t, 105, 30, .7, .7, p); burst(t, 700, 120, .6, .5, .6, p, 'lowpass'); for (let i = 0; i < 5; i++) burst(t + .04 + R() * .25, 900 + R() * 900, 500, 5, .1, .06, p); TUNE.filter(q => q.h === e.h.id).forEach((q, i) => tone(mtof(q.m - 12.4), t + .25 + i * .26, .09, .9, p, 'triangle')); break; }
-      case 'missed': tone(mtof(57), t, .07, 1.2, wet); tone(mtof(53), t + .3, .07, 1.4, wet); break;
-      case 'midnight': bellT = 12; A._b = t; break;
-      case 'draw': tone(660, t, .04, .1, fx, 'triangle'); break;
-      case 'undraw': tone(420, t, .035, .12, fx, 'triangle'); break;
+      case 'foot': { const far = e.far ? clamp(1 - e.far / 11, .06, 1) : 1, v = (e.side ? .35 : .29) * rr(.8, 1.05) * far; if (S.night !== 1 && riverD(x, e.z) < 0) play(take('ice'), t, v * .75, { x, rate: rr(.9, 1.12), w: .16 }); else play(take('step'), t, v, { x: x + (e.side ? 1 : -1), rate: rr(.86, 1.08), w: .03, lp: 1200 + 2600 * far }); if (S.scarf && !e.far && e.side) play(kit('ting'), t + .03, .038 * rr(.7, 1), { x, w: .3, rate: rr(.99, 1.01) }); break; }
+      case 'gstep': note('glass', stepMidi(e.note), t, (e.g.open ? .3 : .2) * soft(stepMidi(e.note)), { x, a: .035, h: .09, r: .8, w: .9, lp: 4200 }); if (e.g.scarf && e.i % 2) play(kit('ting'), t + .03, .03, { x, w: 1 }); break;   // borrowed: far away, in light
+      case 'step': { const m = stepMidi(e.note), k = e.d.n ? e.i / e.d.n : .5; if (e.d.last) { const q = (e.i - 1) / 8; note('box', m, t, .28 * (1 - q * .8) * soft(m), { x, w: .3 + q * .6 }); note('harp', m - 12, t, .2 * (1 - q), { x, w: .2 }); if (q) note('glass', m, t, .3 * q * soft(m), { x, a: .035, h: .09, r: .8, w: .9, lp: 4200 }); break; }   // the last nine: with every step the warm bell turns a little more into the voice of the one who walked them first
+        note('box', m, t, (.19 + .07 * k) * soft(m), { x, w: .3 }); note('harp', m - 12, t + .004, .17 + .08 * k, { x, w: .16 }); if (e.i % 4 === 0) note('harp', m - 5, t + .02, .1, { x, w: .3 }); break; }   // repaid: the same phrase, near and warm
+      case 'arrive': case 'lit': { const n = own(e.h); play(kit('match'), t, .26, { x, w: .1 }); n.forEach((q, i) => note('box', q.m, t + .09 + i * .16, .31 * soft(q.m), { x, w: .5 })); note('box', n[1].m + 12, t + .42, .06, { x, w: 1 }); chord('str', [62, 66, 69], t + .06, .1, { x, a: .3, h: .3, r: 1.5, w: .7, lp: 2400 }); chord('harp', [50, 57], t + .09, .22, { x, w: .3, gap: .03 }); break; }
+      case 'family': cosy[e.h.id] = 1; play(kit('wood'), t, .24, { x, lp: 900, rate: .8, w: .15 }); play(kit('wood'), t + .07, .09, { x, lp: 1600, rate: 1.5 }); chord('cho', [own(e.h)[0].m - 12, 66, 69], t + .1, .09, { x, a: .25, h: .25, r: 1.2, w: .6 }); break;   // the door closes behind them and the room is warm. Your own house never makes this sound
+      case 'late': jingle(t, .2, x, 4); own(e.h).forEach((q, i) => note('flute', q.m - (q.m > 78 ? 12 : 0), t + .2 + i * .3, .22, { x, a: .05, h: .12, r: .6, w: .9, lp: 2600 })); break;   // the family on the road calls with the two notes of its house
+      case 'kid': play(kit('ting'), t, .09, { x, w: .5 }); play(kit('ting'), t + .5, .065, { x, w: .5, rate: 1.004 }); break;                       // a small bell on a yellow scarf, two nights before it is yours
+      case 'guest': for (let i = 0; i < 3; i++) play(kit('wood'), t + i * .19, .75 + i * .08, { x, w: .3, rate: rr(.97, 1.03) }); jingle(t + .8, .15, x, 3); break;
+      case 'scarf': play(kit('sigh'), t, .1, { x, rate: 2.6 }); for (const [d, v] of [[.1, .1], [.24, .07], [.45, .045]]) play(kit('ting'), t + d, v, { x, w: .4 }); break;
+      case 'enter': play(take('flump'), t, .34, at); for (const d of [.03, .12]) play(take('step'), t + d, .2, { x, rate: .8 }); play(kit('wood'), t + .28, .16, { x, lp: 1100, rate: .8, w: .2 }); solo = true; ease(mdip.gain, 0, .45); break;   // everything steps back for one note
+      case 'inside': cosy[0] = 1; note('box', 74, t + .25, .36, { x: 3, w: 1, e: .15 }); note('harp', 50, t + .25, .15, { w: .5 }); note('harp', 62, t + .25, .12, { w: .6 }); break;                          // the first note of the village song
+      case 'borrow': play(kit('back'), t, .3, { x: S.player.x, w: .5 }); note('harp', 38 + 12, t + .02, .16 + .16 * Math.min(1, (e.d && e.d.mass || 0) / 50), { x: S.player.x, w: .3, lp: 900 }); break;   // it glows on the way in, and something low is written down
+      case 'roll': play(take('flump'), t, .5, { x: e.d.x, rate: .8, e: .15 }); play(kit('felt'), t + .02, .45, { x: e.d.x, rate: .8 }); break;
+      case 'swallow': play(take('flump'), t, .28, { x, rate: 1.35 }); if (e.d.notes) note('harp', stepMidi(e.d.notes[e.i]) - 12, t + .02, .2, { x, lp: 420 }); break;   // that step's note, under the snow
+      case 'pick': play(kit('wood'), t, .2, { x, rate: rr(1.1, 1.5), w: .1 }); play(take('flump'), t, .12, { x, rate: 1.5 }); break;
+      case 'hit': play(take('flump'), t, .62, { x: S.player.x, keep: true }); play(kit('powder', 0), t, .16, { x: S.player.x, rate: 1.1 }); [81, 78, 76, 69].forEach((m, i) => note('box', m, t + .1 + i * .1, .15 - i * .02, { x: S.player.x, w: .4, lp: 2400 })); for (let i = 0; i < 5; i++) play(kit('ting'), t + .75 + i * .28, .022 - i * .003, { x: S.player.x + Math.sin(i * 2) * 5, w: .7, rate: [.75, .84, .667][i % 3] }); stun = 1.5; break;
+      case 'land': play(take('flump'), t, .34, { x, rate: .92 }); break;
+      case 'up': play(take('step'), t, .16, at); chord('harp', [69, 74], t + .05, .16, { x: S.player.x, gap: .09, w: .3 }); break;
+      case 'burst': { play(kit('powder', 0), t, .3, { x, w: .3, keep: true }); play(take('flump'), t, .45, at); chord('harp', [50, 57, 62, 66, 69, 74, 78, 81], t + .02, .26, { x, gap: .055, w: .35 }); chord('box', [74, 78, 81, 86], t + .24, .24, { x, gap: .07, fall: .14, w: .7 }); chord('str', [57, 62, 66, 69], t, .13, { x, a: .4, h: .4, r: 1.8, w: .6, lp: 3000 }); dip(.6, .5, .5);
+        if (e.d.last) { chord('cho', [50, 57, 62, 66, 69], t + .2, .14, { a: 1.4, h: 1.6, r: 3.4, w: .8 }); own16().forEach((m, i) => note('box', m, t + .5 + i * .075, .13 * soft(m), { x: (i % 2 ? 1 : -1) * i, w: .8 })); chord('box', [86, 90, 93], t + 1.5, .16, { gap: .17, w: 1 }); play(kit('church'), t + 1.55, .16, { lp: 2400, w: .5, e: .3, rate: 1.189 }); } break; }   // the light runs through the village house by house, up to the star
+      case 'crash': dip(.35, .7, .6); play(take('boom'), t, .92, { x, w: .16, e: .25, keep: true }); cosy[e.h.id] = 0; own(e.h).forEach((q, i) => note('harp', q.m - 13, t + .5 + i * .34, .24, { x, lp: 700, w: .4 })); break;
+      case 'missed': play(kit('sigh'), t, .12, { x, w: .3 }); [[57, 0], [53, .55]].forEach(([m, d]) => note('str', m, t + d, .18, { x, a: .2, h: .3, r: 1.3, w: .7, lp: 1300 })); break;
+      case 'done': if (S.phase === 'night' && !S.houses.some(h => h.def.n === S.night && h.st === 'dark')) chord('harp', [62, 66, 69, 74, 78, 81, 86], t + .1, .15, { x: 0, gap: .075, w: .6 }); break;
+      case 'midnight': bellN = 12; bellT = t; break;
+      case 'gone': chord('glass', [81, 83, 86, 90], t, .1, { x, gap: .09, fall: .18, a: .05, h: .05, r: .9, w: 1 }); play(kit('sigh'), t, .06, { x, w: .5, rate: 1.3 }); break;
+      case 'shed': play(take('flump'), t, .05 * R() + .02, { x, rate: rr(1.1, 1.5), lp: 800, w: .2 }); break;
+      case 'draw': note('harp', 74, t, .15, { x: S.player.x, w: .4 }); note('harp', 81, t + .06, .11, { x: S.player.x, w: .5 }); break;
+      case 'undraw': note('harp', 74, t, .1, { x: S.player.x, w: .3 }); note('harp', 69, t + .07, .1, { x: S.player.x, w: .3 }); break;
+      case 'tap': play(kit('tock'), t, .1, { lp: 1500 }); note('box', 81, t, .09, { w: .3 }); break;
     }
   };
-  A.stage = s => { stage = s; if (s === 'end' || s === 'night1') { slot = 0; } if (rum) rum.v = 0; };
-  A.frame = dt => {
-    if (!ac || ac.state !== 'running') return; const now = ac.currentTime, look = Math.max(.14, dt * 2.2);
-    const d = 60 / (LAY[stage] || LAY.night1)[4] / 2; if (next < now - .3) next = now + .05;
-    while (next < now + look) { schedule(next + (slot % 2 ? d * .06 : 0), slot, d); slot = (slot + 1) % 48; next += d; }
-    while (bellT > 0 && A._b < now + look) { church(A._b, bellT === 12 ? .62 : .5); A._b += .62; bellT--; }
-    // snowballs: closeness to you decides the level
-    let v = 0, px = 0, sp = 0; if (App.mode === 'play' && !App.paused) for (const b of S.debts) if (b.st === 'roll') { const c = Math.pow(clamp(1.15 - hyp(b.x - S.player.x, b.z - S.player.z) / 17, .12, 1), 1.7) * (.45 + b.r * .35) * (b.last ? Math.min(1, b.spd || 0) : 1); v += c; px += b.x * c; sp = Math.max(sp, c); }
-    if (v) rum.p.pan && rum.p.pan.setTargetAtTime(clamp(px / v / 19, -.8, .8), now, .15); v = Math.min(1.3, v) * (S.draw ? .3 : 1); rum.g.gain.setTargetAtTime(v * .5, now, .12); rum.f.frequency.setTargetAtTime(85 + sp * 190, now, .15); rum.g2.gain.setTargetAtTime(v * .035, now, .12); rum.o.frequency.setTargetAtTime(36 + sp * 14, now, .3);
-    const n = S.draw ? S.draw.n : -1; if (n !== lastN) { if (n > 2 && n > lastN && S.draw) { const e = S.draw.pts[S.draw.pts.length - 1]; airy(stepMidi(noteAt(e, n)), now, .55, e.x); } lastN = n; }
+  const cosy = new Array(16).fill(0), warmth = new Array(16).fill(0), own16 = () => TUNE.filter((q, i) => i < 16 && q.h && S.isLit(S.houses[q.h])).map(q => q.m).sort((a, b) => a - b);
+  A.stage = s => {
+    stage = s; S.houses.forEach((h, i) => { cosy[i] = S.isLit(h) && (i || S.inside) ? 1 : 0; }); if (s === 'end' || s === 'night1' || s === 'title') slot = 0; if (s !== 'card') bellN = 0;
+    if (!ac) return; if (s === 'end') next = ac.currentTime + .08; if (solo) { solo = false; mdip.gain.cancelScheduledValues(0); ease(mdip.gain, 1, .02); }
   };
-  A.volume = () => { if (master) master.gain.setTargetAtTime(Opt.mute ? 0 : Math.pow(Opt.vol / 100, 1.5) * 1.15, ac.currentTime, .04); };
-  A.duck = on => { if (duckG) duckG.gain.setTargetAtTime(on ? .25 : 1, ac.currentTime, .12); };
+  A.sleigh = x => { sleighX = x; };                                        // -1..1 across the sky, or null
+  A.frame = dt => {
+    if (!ac || ac.state !== 'running') return; const now = ac.currentTime, ahead = now + Math.max(.14, dt * 2.2), d = 30 / lay().bpm;
+    if (next < now - .3) next = now + .05; while (next < ahead) { schedule(next + (slot % 2 ? d * .05 : 0), d); slot = (slot + 1) % (48 * lay().f.length); next += d; }
+    while (bellN > 0 && bellT < ahead) { play(kit('church'), bellT, (bellN === 12 ? .56 : .47) * (bellN < 5 ? .55 + bellN * .1 : 1), { x: -3, lp: 2600, w: .3, e: .22, keep: true }); bellT += .8; bellN--; }
+    const n = S.draw ? S.draw.n : -1; drawT -= dt; if (n !== lastN) { if (n > 2 && n > lastN && drawT <= 0) { const e = S.draw.pts[S.draw.pts.length - 1], m = stepMidi(noteAt(e, n)); note('glass', m, now, .13 * soft(m), { x: e.x, a: .02, h: .05, r: .6, w: .8 }); drawT = .07; } lastN = n; }
+    stun = Math.max(0, stun - dt); if ((envT -= dt) < 0) { envT = .06; air(now); }
+  };
+  // everything that is simply there: wind, water, fires indoors, the ball behind you, and who else is awake
+  function air(now) {
+    const P = S.player, on = App.mode === 'play' && !App.paused, night = stage !== 'dawn' && stage !== 'home' && stage !== 'end' && !(stage === 'finale' && !S.back), gust = env.wind.map(w => { const g = clamp(AIR.wind(w.x, 0), 0, 1.2); ease(w.low.gain, .07 + .42 * Math.pow(g, 1.3), .25); ease(w.f.frequency, 230 + 330 * g, .3); ease(w.top.gain, .018 * g * g + .001, .25); ease(w.q.frequency, 1100 + 900 * g, .3); ease(w.sing.gain, .2 * Math.max(0, g - .22), .4); ease(w.h.frequency, 430 + 260 * g, .5); return g; });
+    const open = stage === 'title' || stage === 'opening' || stage === 'night1' || S.back > 6, dr = Math.max(0, riverD(P.x, P.z)), wide = stage === 'title' || stage === 'opening' && !S.back; ease(env.brook.g.gain, !open ? 0 : wide ? .035 : .16 * Math.pow(clamp(1 - dr / 13, 0, 1), 1.6), .5); ease(env.brook.f.frequency, wide ? 1200 : 1000 + 2400 * clamp(1 - dr / 9, 0, 1), .4); if (env.brook.p.pan) ease(env.brook.p.pan, clamp((RIVER.x + 7 - P.x) / 22, -.7, .1), .3);
+    let c = 0, cx = 0; for (let i = 0; i < 16; i++) { warmth[i] = damp(warmth[i], cosy[i], 1.2, .06); if (warmth[i] < .02) continue; const h = HOUSES[i], q = warmth[i] * Math.pow(clamp(1 - hyp(P.x - h.x, P.z - h.z - .8) / 4.6, 0, 1), 1.4); if (q > c) { c = q; cx = h.x - P.x; } } ease(env.fire.g.gain, (on || stage === 'end') && !S.back ? .3 * c : 0, .3); if (env.fire.p.pan) ease(env.fire.p.pan, clamp(cx / 6, -.6, .6), .3);
+    // snowballs: closeness to you decides the level
+    let v = 0, px = 0, top = 0, size = 1, spd = 1; if (on) for (const b of S.debts) { if (b.st === 'roll') { const q = Math.pow(clamp(1.15 - hyp(b.x - P.x, b.z - P.z) / 17, .12, 1), 1.7) * (.45 + b.r * .35) * (b.last ? Math.min(1, b.spd || 0) : 1); v += q; px += b.x * q; if (q > top) { top = q; size = b.r; spd = b.spd || 1; } } else if (b.st === 'wait' && b.wait < 3.02 && !b.last) { const k = Math.ceil(b.wait); if (k !== b.beat && k > 0) { b.beat = k; play(kit('felt'), now, .4 - k * .07, { x: b.x, rate: 1.1 }); play(take('step'), now + .02, .1, { x: b.x, rate: .7 }); } } }   // three soft knocks before it lets go
+    if (v && env.ball.p.pan) for (const o of [env.ball, env.sub]) ease(o.p.pan, clamp(px / v / 24, -.7, .7), .15); v = Math.min(1.25, v) * (S.draw ? .3 : 1); heat = damp(heat, S.phase === 'finale' || S.draw ? 0 : sstep(.3, 1, v), 2, .06);
+    ease(env.ball.g.gain, v * .66, .12); ease(env.turn.g.gain, v * .26, .12); ease(env.turn.o.frequency, clamp(spd / size * .42, .5, 2), .3); ease(env.ball.f.frequency, 260 + 1500 * top, .15); ease(env.ball.s.playbackRate, clamp(1.25 - size * .28, .62, 1.15), .3); ease(env.sub.g.gain, v * .6, .15); ease(env.sub.f.frequency, 90 + 60 * top, .2);
+    // drawing holds its breath: the music sinks under the snow until you let go
+    ease(muff.frequency, App.paused ? 700 : S.draw ? 900 : stun > 0 ? 750 : 17000, S.draw || stun > 0 ? .1 : .3); ease(amb.gain, S.draw ? .5 : 1, .2); ease(env.held.gain, S.draw ? .16 : 0, .25);
+    if ((wildT -= .06) < 0 && !App.paused) { const x = rr(-18, 18); if (night && stage !== 'card' && !(S.back > 0)) { wildT = rr(26, 55); if (Math.max(...gust) < .5) play(kit('owl'), now, .055, { x, w: .9, rate: rr(.95, 1), lp: 900 }); } else if (!night) { wildT = rr(5, 12); play(take('robin'), now, rr(.012, .024), { x, w: .5, lp: 4200, rate: rr(.88, 1.04) }); } else wildT = 8; }
+    if (sleighX !== null && now > sleighT) { sleighT = now + .27; play(take('jing'), now, .055 * (1 - sleighX * sleighX), { x: sleighX * 19, w: .8, lp: 4200, rate: rr(.9, 1) }); }
+  }
+  A.volume = () => { if (master) ease(master.gain, Opt.mute ? 0 : Math.pow(Opt.vol / 100, 1.5) * .68, .04); };
+  A.duck = on => { if (duckG) ease(duckG.gain, on ? .3 : 1, .12); };
   A.unlock = () => { if (!Ctx) return; try { if (!ac) build(); if (ac.state !== 'running') ac.resume().catch(() => {}); } catch (e) { ac = null; } };
+  A.tapped = () => { if (!ac) return; if (ac.state === 'running') A.on({ t: 'tap' }); else ac.resume().then(() => A.on({ t: 'tap' })).catch(() => {}); };
   A.sleep = s => { if (!ac) return; if (s) ac.suspend().catch(() => {}); else ac.resume().then(() => { next = ac.currentTime + .1; }).catch(() => {}); };
   A.tap = () => { const a = ac && ac.createAnalyser(); if (a) { a.fftSize = 2048; duckG.connect(a); } return a; };
   return A;
@@ -1099,7 +1219,7 @@ const VIEW = await (async () => {
     const m = new THREE.MeshBasicNodeMaterial({ fog: false }), e = attribute('aE', 'vec3'), c = attribute('color', 'vec3'), p = positionGeometry, a = sin(U.t.mul(7).mul(U.calm).add(e.z)).mul(.62).mul(e.x), dy = p.y.sub(e.y), nz = normalWorldGeometry; m.positionNode = select(e.x.greaterThan(.5), vec3(p.x.add(dy.mul(sin(a))), e.y.add(dy.mul(cos(a))), p.z), p);
     const L = nz.y.mul(.36).add(nz.x.mul(-.2)).add(.72), rim = pow(float(1).sub(abs(nz.z)), 2); m.colorNode = mix(c.mul(L).mul(1.15).add(vec3(.5, .3, .1).mul(rim.mul(.8).add(.22))), c.mul(L).mul(.42).add(vec3(.2, .1, .22)).add(vec3(.8, .4, .16).mul(rim.mul(.45))), U.day);
     const o = new THREE.Mesh(k.geo(), m); o.visible = false; o.scale.setScalar(1.55); scene.add(o);
-    let u0 = .3; upd.push(dt => { const on = (S.phase === 'title' || S.phase === 'end') && !Opt.calm; if (!on) { o.visible = false; u0 = S.phase === 'finale' || S.phase === 'home' ? .1 : .3; return; } u0 += dt / 34; if (u0 > 1.25) u0 = 0; const u = clamp(u0, 0, 1); o.visible = u0 < 1; o.position.set(-66 + u * 128, 11.5 + Math.sin(u * Math.PI) * 4.5 + Math.sin(tm * .9) * .35, -72); o.rotation.set(.12, .1, Math.cos(u * Math.PI) * .13 + Math.sin(tm * 1.4) * .02); if (o.visible && R3() < .6) glow(o.position.x - 4.6, o.position.y - .8 + rr(-.4, .4), -71, rr(-.6, .2), rr(-.5, .1), 0, rr(1.2, 2.4), GOLD, .8, rr(.5, 1.1)); });
+    let u0 = .3; upd.push(dt => { const on = (S.phase === 'title' || S.phase === 'end') && !Opt.calm; if (!on) { if (o.visible) SND.sleigh(null); o.visible = false; u0 = S.phase === 'finale' || S.phase === 'home' ? .1 : .3; return; } u0 += dt / 34; if (u0 > 1.25) u0 = 0; const u = clamp(u0, 0, 1); o.visible = u0 < 1; SND.sleigh(o.visible ? u * 2 - 1 : null); o.position.set(-66 + u * 128, 11.5 + Math.sin(u * Math.PI) * 4.5 + Math.sin(tm * .9) * .35, -72); o.rotation.set(.12, .1, Math.cos(u * Math.PI) * .13 + Math.sin(tm * 1.4) * .02); if (o.visible && R3() < .6) glow(o.position.x - 4.6, o.position.y - .8 + rr(-.4, .4), -71, rr(-.6, .2), rr(-.5, .1), 0, rr(1.2, 2.4), GOLD, .8, rr(.5, 1.1)); });
   }
   const STAR = { on: 0, want: 0 }, _so = { x: 0, z: 0 };
   function bigTree() {
@@ -1338,7 +1458,7 @@ const VIEW = await (async () => {
     });
     V.sendHome = i => { const v = HV[i], h = v.h, left = h.x < 0; let x = left ? -18.6 : 18.6, z = clamp(h.lz + 1.2, -4, 10.6); if (h.k === 'fish') { x = -17.6; z = 11.2; } const n = 2 + (i % 3); v.fam = { x, z, tr: [], n, t: 0, done: 0 }; for (let k = 0; k < 4; k++) delete ST[i * 4 + k]; };
     upd.push(dt => { let any = false; HV.forEach((v, i) => { const F = v.fam; if (!F) return; any = true; F.t += dt; const h = v.h, dx = h.lx - .5 - F.x, dz = h.lz - .3 - F.z, d = hyp(dx, dz); if (d > .25 && !F.done) { const s = steer(F.x, F.z, dx / d, dz / d, Math.min(d, 4.6 * dt), .05, false, true); F.x = Math.abs(F.x) > 17 ? F.x + Math.sign(dx) * 4.6 * dt : s.x; F.z = s.z; F.tr.unshift({ x: F.x, z: F.z, a: Math.atan2(dx, dz) }); if (F.tr.length > 90) F.tr.length = 90; } else F.done += dt;
-      for (let k = 0; k < 4; k++) { const id = i * 4 + k, p = F.tr[Math.min(F.tr.length - 1, Math.round(k * .17 / Math.max(dt, .004)))]; if (id === KID && p && F.n > 3) { peek(F, p, dt); continue; } if (k >= F.n || !p) { IM.setMatrixAt(id, z0); continue; } const go = clamp((F.done - k * .22) * 3, 0, 1), s = [1.15, 1.05, .72, .6][k] * (1 - go); stand(id, lerp(p.x, h.x - .5, go), 0, lerp(p.z, h.z + .8, go), Math.max(.001, s), Math.PI, dt); const T = ST[id]; if (T.ph - (T.f || 0) > 3.1) { T.f = T.ph; if (Math.abs(p.x) < 17.8) TR.press(T.x, T.z, k > 1 ? .1 : .13, 44, 12); } } if (F.done > 1.4) { v.home = true; if (i === 2 && F.done < 3.7) return; v.fam = null; for (let k = 0; k < 4; k++) IM.setMatrixAt(i * 4 + k, z0); if (i === 2) lamp(2, 0); } }); if (any) IM.instanceMatrix.needsUpdate = true; });
+      for (let k = 0; k < 4; k++) { const id = i * 4 + k, p = F.tr[Math.min(F.tr.length - 1, Math.round(k * .17 / Math.max(dt, .004)))]; if (id === KID && p && F.n > 3) { peek(F, p, dt); continue; } if (k >= F.n || !p) { IM.setMatrixAt(id, z0); continue; } const go = clamp((F.done - k * .22) * 3, 0, 1), s = [1.15, 1.05, .72, .6][k] * (1 - go); stand(id, lerp(p.x, h.x - .5, go), 0, lerp(p.z, h.z + .8, go), Math.max(.001, s), Math.PI, dt); const T = ST[id]; if (T.ph - (T.f || 0) > 3.1) { T.f = T.ph; if (Math.abs(p.x) < 17.8) TR.press(T.x, T.z, k > 1 ? .1 : .13, 44, 12); } } if (F.done > 1.4) { if (!v.home) SND.on({ t: 'family', h: S.houses[i], x: h.x }); v.home = true; if (i === 2 && F.done < 3.7) return; v.fam = null; for (let k = 0; k < 4; k++) IM.setMatrixAt(i * 4 + k, z0); if (i === 2) lamp(2, 0); } }); if (any) IM.instanceMatrix.needsUpdate = true; });
     V.famClear = () => { CR.on = V.guest = false; for (const k in ST) delete ST[k]; HV.forEach((v, i) => { lamp(i, 0); v.fam = null; for (let k = 0; k < 4; k++) IM.setMatrixAt(i * 4 + k, z0); }); IM.instanceMatrix.needsUpdate = true; };
   }
 
@@ -1548,7 +1668,7 @@ const VIEW = await (async () => {
         ring(e.x, .05, e.z, 0, 0, 0, .75, GOLD, .16, 1.15); for (let i = 0; i < 5; i++) glow(e.x + rr(-.15, .15), .12, e.z + rr(-.15, .15), rr(-.5, .5), rr(1, 2.4), rr(-.4, .4), rr(.6, 1.1), GOLD, .5, rr(.14, .3), -.8, 1.2); for (let i = 0; i < 4; i++) spark(e.x, .1, e.z, rr(-1.6, 1.6), rr(1.4, 3), rr(-1.2, 1.2), rr(.35, .7), GOLD, .9, rr(.04, .07), -6, .6); break;
       case 'swallow': { const b = ballFor(e.d); if (b) b.sq.v += 2.2; ring(e.x, .05, e.z, 0, 0, 0, .6, [.35, .6, 1.1], .3, e.d.r + 1); for (let i = 0; i < 8; i++) puff(e.x + rr(-.5, .5), .4, e.z, rr(-1, 1), rr(.8, 1.8), rr(-.5, 1), .9, [.7, .85, 1], .6, .8, -2, 1.4); break; }
       case 'roll': { const r = e.d.r; wave(e.d.x, e.d.z, .25); powder(e.d.x, e.d.z, r * 1.2, 16); for (let i = 0; i < quiet(16); i++) crumb(e.d.x + rr(-.8, .8) * r, r * rr(.2, 1.7), e.d.z + rr(0, .8) * r, rr(-1.5, 1.5), rr(.5, 2), rr(-.4, 1.6), 1.5, WHITE, 1, rr(.05, .13), -9); break; }
-      case 'hit': { shake = .9; const P = S.player, d = e.d; you.fly = { x: you.lx, z: you.lz, t: 0, s: 1, land: (x, z) => { wave(x, z, .35); shake = Math.max(shake, .45); TR.press(x, z, .55, 62, 34); powder(x, z, .8, 12); for (let i = 0; i < quiet(14); i++) crumb(x, .1, z, rr(-2.2, 2.2), rr(1.2, 3), rr(-1.8, 1.8), 1.5, WHITE, 1, rr(.05, .13), -9.5); } }; const b = ballFor(d); if (b) { b.sq.v -= 3.4; b.hv = 1.6; } wave(d.x, d.z, .55); dizzyT = 2.1;
+      case 'hit': { shake = .9; const P = S.player, d = e.d; you.fly = { x: you.lx, z: you.lz, t: 0, s: 1, land: (x, z) => { SND.on({ t: 'land', x }); wave(x, z, .35); shake = Math.max(shake, .45); TR.press(x, z, .55, 62, 34); powder(x, z, .8, 12); for (let i = 0; i < quiet(14); i++) crumb(x, .1, z, rr(-2.2, 2.2), rr(1.2, 3), rr(-1.8, 1.8), 1.5, WHITE, 1, rr(.05, .13), -9.5); } }; const b = ballFor(d); if (b) { b.sq.v -= 3.4; b.hv = 1.6; } wave(d.x, d.z, .55); dizzyT = 2.1;
         for (let i = 0; i < quiet(26); i++) crumb(you.lx, .8, you.lz, rr(-3, 3), rr(1.4, 4.4), rr(-2.2, 2.2), rr(1.1, 1.9), WHITE, 1, rr(.05, .16), -9.5); for (let i = 0; i < 12; i++) puff(you.lx, .7, you.lz, rr(-2.4, 2.4), rr(.4, 2.4), rr(-1.6, 1.6), rr(.8, 1.4), WHITE, .7, rr(.7, 1.4), -1.6, 2.2); if (!Opt.calm) for (let i = 0; i < 5; i++) clod(you.lx, .7, you.lz, rr(-2.4, 2.4), rr(2, 4.4), rr(-2, 2), rr(.07, .15)); break; }
       case 'up': for (let i = 0; i < quiet(16); i++) crumb(S.player.x + rr(-.3, .3), rr(.5, 1.6), S.player.z + rr(-.2, .3), rr(-1.6, 1.6), rr(.2, 1.4), rr(-1.2, 1.2), 1, WHITE, 1, rr(.03, .08), -9); powder(S.player.x, S.player.z, .5, 5, .5); break;   // shakes it off
       case 'burst': { if (e.d.last) { mw = MOOD.finale; shot = 'home'; iceW = 1; backAt = tm; } const r = e.r, n = quiet(1); shake = Math.max(shake, .35); wave(e.x, e.z, .8 + r * .3); sweep(e.x, e.z, e.d.last ? 1.7 : 1.05); ring(e.x, .06, e.z, 0, 0, 0, 1, GOLD, .5, 4.5 + r * 2); ring(e.x, .06, e.z, 0, 0, 0, 1.3, PALE, .3, 6.5 + r * 2, 0, 0, .1); flare = Opt.calm ? 0 : 1;
@@ -1569,7 +1689,7 @@ const VIEW = await (async () => {
   // small things that happen on their own: a fir lets its snow go in a gust, stars circle over whoever was knocked down
   let shedT = 3, dizzyT = 0, flare = 0;
   upd.push(dt => {
-    flare = damp(flare, 0, 3, dt); shedT -= dt; if (shedT < 0 && !low && !Opt.calm) { shedT = rr(1.6, 4.4); const L = V.trees.filter(t => t[1] > -15 && Math.abs(t[0]) < 24); if (L.length) { let t = L[R3() * L.length | 0]; for (let i = 0; i < 4; i++) { const q = L[R3() * L.length | 0]; if (AIR.wind(q[0], q[1]) > AIR.wind(t[0], t[1])) t = q; } shed(t, .9); } }
+    flare = damp(flare, 0, 3, dt); shedT -= dt; if (shedT < 0 && !low && !Opt.calm) { shedT = rr(1.6, 4.4); const L = V.trees.filter(t => t[1] > -15 && Math.abs(t[0]) < 24); if (L.length) { let t = L[R3() * L.length | 0]; for (let i = 0; i < 4; i++) { const q = L[R3() * L.length | 0]; if (AIR.wind(q[0], q[1]) > AIR.wind(t[0], t[1])) t = q; } shed(t, .9); SND.on({ t: 'shed', x: t[0] }); } }
     if (S.player.down > .2 && !Opt.calm) { dizzyT += dt; const q = you.g.position; if (!you.fly) for (let i = 0; i < 3; i++) { const a = tm * 5 + i * TAU / 3; if (R3() < .6) glow(q.x + Math.cos(a) * .42, .95 + Math.sin(tm * 3 + i) * .06, q.z - .55 + Math.sin(a) * .3, 0, .05, 0, .32, GOLD, 1, .26); } }
   });
 
@@ -1735,7 +1855,7 @@ const HUD = (() => {
   H.cap = t => { const e = $('cap'); if (t) e.textContent = t; e.classList.toggle('on', !!t); };
   let cardGo = null;
   H.card = (h, big, tx, go, sk) => { const c = $('card').firstElementChild.children; c[0].textContent = h; c[1].textContent = big; c[1].hidden = !big; c[2].textContent = tx; c[3].textContent = sk || 'Click or press any key'; c[3].classList.toggle('go', !!sk); cardGo = go; H.cardT = 0; H.screen('card'); };
-  H.cardDone = () => { if (!cardGo || H.cardT < .5) return false; const g = cardGo; cardGo = null; H.screen(null); g(); return true; };
+  H.cardDone = () => { if (!cardGo || H.cardT < .5) return false; const g = cardGo; cardGo = null; H.screen(null); SND.on({ t: 'tap' }); g(); return true; };
   H.paint = dt => {
     if (hintT > 0) { hintT -= dt; if (hintT <= 0) H.unhint(); }
     if (cardGo) { H.cardT += dt; if (H.cardT > 9) H.cardDone(); }
@@ -1908,18 +2028,19 @@ const App = { mode: 'load', paused: false, speed: 1 };
   click('b-new', () => A.newGame()); click('b-cont', () => A.resume(Store.get('checkpoint'))); click('b-set', () => A.options()); click('b-again', () => A.newGame());
   click('b-pause', () => A.pause(true)); click('b-mute', () => { A.mute(!Opt.mute); $('b-mute').blur(); });
   click('p-go', () => { if (A.mode === 'play') A.pause(false); else A.toTitle(); }); click('p-quit', () => { A.paused = false; SND.duck(false); A.toTitle(); });
-  click('p-re', () => { const d = Store.get('checkpoint'); A.paused = false; SND.duck(false); if (d && stage !== 'night1') A.resume(d); else { S.reset(); S.houses[0].st = 'lit'; stage = 'night1'; S.go('night1'); S.ev.length = 0; VIEW.stage('night1'); A.play(); begun('night1'); } });
+  click('p-re', () => { const d = Store.get('checkpoint'); A.paused = false; SND.duck(false); if (d && stage !== 'night1') A.resume(d); else { S.reset(); S.houses[0].st = 'lit'; stage = 'night1'; S.go('night1'); S.ev.length = 0; VIEW.stage('night1'); SND.stage('night1'); A.play(); begun('night1'); } });
   click('b-borrow', () => { if (S.startDraw()) { INPUT.pick = true; HUD.hint(INPUT.touch ? 'Tap a dark house, or drag a path to it.' : 'Click a dark house, or drag a path to it.', 6, 3); } $('b-borrow').blur(); });
   click('b-no', () => INPUT.cancel()); click('b-ok', () => { INPUT.commit(); });
   $('card').addEventListener('pointerdown', () => HUD.cardDone());
-  $('o-vol').value = Opt.vol; $('o-vol').oninput = e => { Opt.vol = +e.target.value; saveOpt(); SND.volume(); }; $('o-mute').onchange = e => A.mute(e.target.checked); $('o-calm').onchange = e => A.calm(e.target.checked);
+  $('o-vol').value = Opt.vol; $('o-vol').oninput = e => { Opt.vol = +e.target.value; saveOpt(); SND.volume(); }; $('o-vol').onchange = () => SND.tapped(); $('o-mute').onchange = e => A.mute(e.target.checked); $('o-calm').onchange = e => A.calm(e.target.checked);
   $('o-gfx').value = Opt.gfx; $('o-gfx').onchange = e => { Opt.gfx = e.target.value; saveOpt(); VIEW.quality(); };
   for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => SND.unlock(), true);
+  addEventListener('click', e => { if (e.target.closest && e.target.closest('button')) SND.tapped(); }, true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (A.mode === 'play' && !DEBUG) A.pause(true); SND.sleep(true); } else SND.sleep(false); });
   addEventListener('resize', () => VIEW.resize());
   A.calm(Opt.calm); HUD.muteIcon();
   (async () => {
-    await VIEW.init(); A.toTitle(); requestAnimationFrame(t => { last = t; A.frame(t); }); $('load').classList.add('out'); setTimeout(() => $('load').remove(), 900);
+    SND.warm(); await VIEW.init(); A.toTitle(); requestAnimationFrame(t => { last = t; A.frame(t); }); $('load').classList.add('out'); setTimeout(() => $('load').remove(), 900);
     if (DEBUG) window.__walk = { Sim: S, App: A, VIEW, SND, HUD, INPUT, HOUSES, MAP };
   })().catch(e => { console.error(e); $('ltxt').textContent = 'The village could not be drawn on this device. A current version of Chrome, Edge, Firefox or Safari should work. (' + (e && e.message || e) + ')'; });
 })();

@@ -127,15 +127,46 @@ Phần chơi thuần dài 3 đến 4 phút với bot. Cộng thời gian đọc,
 
 ## 3. Music
 
-Toàn bộ bằng Web Audio, không có file âm thanh, không dùng giai điệu có sẵn.
+Toàn bộ bằng Web Audio, không có file âm thanh, không dùng giai điệu có sẵn. Mỗi nhạc cụ được tính một lần thành một đoạn mẫu ngắn sau màn chờ, rồi chơi như máy lấy mẫu.
 
-- **Bài hát của làng:** một điệu valse 8 ô nhịp, Rê trưởng, viết riêng cho game, tiếng chuông hộp nhạc. Giai điệu có 32 nốt, chia cho 16 nhà, mỗi nhà giữ 2 nốt. Nhà sáng thì hai nốt đó vang lên, nhà tối thì chỗ đó lặng. Hai nốt của nhà mình, trong đó có nốt mở đầu, chỉ vang khi người thắp đèn đã vào nhà, nên trong ba đêm bài hát luôn hụt nốt đầu.
-- **Đệm:** bè trầm, hợp âm mềm và lục lạc, dày dần theo từng đêm.
-- **Câu nhạc của đường vay:** mỗi bước ra một nốt trong thang Rê ngũ cung, tính từ vị trí bước đó trên bản đồ. Bóng mờ đi thì câu nhạc vang nhanh, xa và mờ. Đêm sau bước chân người chơi chơi lại đúng những nốt đó, gần và ấm.
-- **Quả cầu:** tiếng rền trầm, to và rõ dần khi lại gần. Vỡ thì thành chùm chuông đi lên, đâm nhà thì thành tiếng thụp nặng.
-- **Khác:** gió, tuyết lạo xạo dưới chân, chuông nhà thờ điểm nửa đêm.
-- **Chuông khăn:** từ đêm Giáng sinh, cứ hai bước chân có một tiếng chuông nhỏ. Bóng mờ nào đeo khăn cũng có tiếng này.
-- **Đoạn kết:** 9 nốt của bóng mờ lúc mở đầu, lần này do người chơi đi ra. Bước vào nhà thì vang nốt Rê mở đầu bài hát của làng.
+### 3.1 Bài hát của làng
+
+- **Giai điệu:** một điệu valse 8 ô nhịp, Rê trưởng, viết riêng cho game. 32 nốt chia cho 16 nhà, mỗi nhà giữ 2 nốt. Nhà sáng thì hai nốt đó vang lên, nhà tối thì chỗ đó lặng. Hai nốt của nhà mình, trong đó có nốt mở đầu, chỉ vang khi người thắp đèn đã vào nhà, nên trong ba đêm bài hát luôn hụt nốt đầu.
+- **Nhà đang nợ** thì hai nốt vang bằng tiếng thuỷ tinh, xa và rỗng. Trả xong mới thành tiếng hộp nhạc.
+- **Không lặp nhanh:** giai điệu có ba cách phối hoà âm, xen một đoạn nối 8 ô nhịp do sáo hát để chuông được nghỉ. Một vòng dài 24 ô nhịp, khoảng 40 giây.
+- **Đoạn nối luôn dừng ở nốt Mi**, tựa vào nốt Rê mở đầu bài hát. Nốt Rê đó thuộc về nhà mình, nên suốt ba đêm câu nhạc chờ mà không được giải.
+- **Dàn nhạc theo đêm:** 22/12 có hộp nhạc, đàn hạc, dàn dây mỏng. 23/12 thêm bè trầm và dây gảy. Đêm Giáng sinh thêm giọng hát và lục lạc. Đoạn kết đủ tất cả. Càng nhiều nhà sáng thì dàn dây càng mở.
+- **Khi có cầu lăn gần:** dây trầm chạy nốt móc đơn và trống nỉ gõ theo phách, to dần theo khoảng cách.
+- **Khi đang vẽ đường vay:** nhạc chìm xuống như ở dưới tuyết, thả tay thì mở ra.
+
+### 3.2 Tiếng động
+
+| Thứ | Tiếng |
+|---|---|
+| Bước chân | Gót nén, mũi đẩy: hai cụm hạt tuyết vỡ. 8 bản khác nhau, không bao giờ lặp liền. Trên băng là tiếng gõ rỗng |
+| Đường vay | Mỗi bước một nốt trong thang Rê ngũ cung, tính từ vị trí bước đó trên bản đồ. Bóng mờ đi thì câu nhạc vang bằng tiếng thuỷ tinh. Đêm sau bước chân người chơi chơi lại đúng những nốt đó bằng hộp nhạc và đàn hạc |
+| Lúc vay | Một hợp âm chạy ngược, và một nốt trầm nặng dần theo số bước nợ |
+| Thắp đèn | Tim đèn bén lửa, hai nốt của nhà, dàn dây ấm |
+| Gia đình về | Cửa đóng, một tiếng ngân nhỏ. Lại gần nhà có người thì nghe bếp lửa. **Nhà mình không bao giờ có hai tiếng này** cho tới khi người thắp đèn vào nhà |
+| Quả cầu | Ba tiếng gõ trầm trước khi lăn. Tiếng rền nặng hơn một nhịp ở mỗi vòng quay, to và sáng dần khi lại gần. Vỡ thì thành chùm đàn hạc đi lên, đâm nhà thì thụp nặng rồi tuyết trên mái trượt xuống |
+| Bị tông | Ngã vào tuyết, nhạc đục đi một lúc, vài tiếng chuông nhỏ quay trên đầu |
+| Chuông nhà thờ | Nốt Si. Quãng ba thứ của chuông rơi đúng nốt Rê của bài hát, nên nửa đêm không bao giờ chỏi |
+| Chuông khăn | Từ đêm Giáng sinh, cứ hai bước chân có một tiếng chuông nhỏ. Bóng mờ nào đeo khăn cũng có |
+| Gió | Đọc chung công thức với hình ở 4.1, mỗi tai một đầu làng, nên đợt gió nghe thấy đi từ trái sang phải |
+| Suối | Róc rách khi còn chảy, tắt khi đóng băng, trở lại lúc thời gian lùi về đêm 22 |
+| Muông thú | Cú gọi thưa ban đêm khi lặng gió, chim nhỏ hót sáng Giáng sinh |
+| Xe tuần lộc | Lục lạc rất xa, đi theo vị trí cỗ xe trên trời |
+| Nút bấm | Tiếng gỗ nhỏ kèm một nốt hộp nhạc |
+
+**Đoạn kết:** 9 nốt của bóng mờ lúc mở đầu, lần này do người chơi đi ra. Mỗi bước, tiếng hộp nhạc ấm chuyển dần thành tiếng thuỷ tinh của bóng mờ. Trước khi vào nhà mọi tiếng nhạc lùi hết, chỉ còn một nốt Rê, rồi bài hát chạy từ đầu, không còn chỗ hụt.
+
+### 3.3 Nghe không mệt
+
+- Không dùng sóng sin, vuông hay răng cưa trần. Nốt nào cũng có thân gỗ, độ tắt riêng cho từng hoạ âm và hai tai lệch nhau một chút.
+- Tiếng nào hay lặp thì có nhiều bản và đổi nhẹ cao độ, âm lượng mỗi lần.
+- Nốt càng cao đánh càng nhẹ. Đầu ra hạ bớt phần trên 6,5 kHz.
+- Nhạc tự lùi lại khi có tiếng lớn. Đầu ra bo tròn đỉnh, không vỡ tiếng.
+- Đo trên một ván bot chơi trọn, âm lượng mặc định 70: khoảng -20 LUFS, đỉnh dưới -4 dBTP. Phần chói từ 2,5 đến 5 kHz trong nhạc đêm Giáng sinh ít hơn bản trước khoảng 6 dB.
 
 ## 4. Graphic
 
@@ -184,7 +215,7 @@ File tham khảo là một game bể cá 3D của cùng tác giả, cũng làm b
 | Vật lý | Bước con cố định cho mọi vật, lực cản theo bình phương vận tốc, lò xo cho vật nổi và cây rong, một xung lực truyền tới mọi vật xung quanh | Bước con 1/90 giây. Gió và sóng chấn động viết hai lần, cho CPU và cho shader, cùng công thức. Lò xo cho nhà, thân người và cầu; con lắc cho đèn; dây điểm nối cho khăn và mũ; vật rắn cho cục tuyết và đồ vật |
 | Hiệu ứng | Hạt do GPU tự tính từ một lần ghi, nhiều kiểu hạt, vòng sóng mở nhanh rồi chậm dần, nảy quá đà rồi về chỗ | Năm kiểu hạt: ánh sáng, bụi tuyết có vân, tia kéo dài theo hướng bay, mẩu tuyết biết nằm lại nơi rơi, vòng sáng trên mặt đất |
 | Hậu kỳ | Không dùng | Bloom có sẵn trong bộ add-on của three.js, tia nắng, chỉnh màu nhẹ. Không tải được add-on hoặc ở mức Low thì vẽ thẳng, game vẫn chạy |
-| Âm thanh | Web Audio thuần, nhiễu nâu qua lọc, node tự huỷ, compressor ở đầu ra, chỉ mở sau thao tác người dùng | Dựng mới: gió, bước chân, chuông, cầu tuyết, bộ xếp nhịp cho bài hát của làng |
+| Âm thanh | Web Audio thuần, nhiễu nâu qua lọc, node tự huỷ, compressor ở đầu ra, chỉ mở sau thao tác người dùng | Dựng mới: nhạc cụ tính trước thành mẫu (thanh rung, dây gảy, và tiếng ngân dựng từ phổ bằng FFT), hạt tuyết vỡ, phòng vang nuốt âm cao, bộ xếp nhịp cho bài hát của làng |
 | Điều khiển | Pointer Events có pointer capture, phân biệt chạm và kéo, camera nội suy theo hàm mũ | Đi, kéo đường, bàn phím vẽ được đường |
 | Lưu trạng thái | `localStorage` có phiên bản, làm sạch trước khi đọc, cài đặt để khoá riêng | Lưu ở đầu mỗi đêm |
 | Tối ưu | Instancing, hiệu ứng để GPU tự chạy, không cấp phát mỗi khung hình, giảm dần pixel ratio khi máy chậm, biên dịch shader sau màn chờ | Như vậy, viết lại gọn hơn. Thêm: ánh đèn lồng lên vật đứng yên được tính sẵn vào đỉnh, nhà và cây đổ bóng bằng khối thay thế đơn giản, cành ở lưng cây không dựng vì camera không bao giờ thấy, chất lượng Low bỏ băng rủ, củi và dùng giống thông nhẹ. Mặt đất có hai bản shader, bản nhẹ dành cho Low. Trời và mặt đất vẽ sau cùng nên phần bị che không tốn gì. Nhóm hạt nào đang trống thì không vẽ |
@@ -379,7 +410,7 @@ Câu hỏi xuyên suốt là *ai thắp đèn cho người thắp đèn?* Câu n
 - Nhân vật tự quay sang, nhấc cây đèn lên một lần.
 - **Người ở cửa** nhìn ngọn đèn. Nhìn ô cửa sổ vàng. Cửa nhà ngay sau lưng. Rồi quay đi, bước ra giữa làng, về phía máy quay. (Đường tới nhà Star bị quả cầu to chắn.)
 - Máy quay đứng yên, để trống khung hình thêm hai giây: ngôi nhà sáng đèn, không có ai.
-- **Tiếng:** chín nốt của cảnh 1, cùng nhịp. Sau đó chỉ còn gió và tiếng chân đi xa dần.
+- **Tiếng:** chín nốt của cảnh 1, cùng nhịp, tiếng hộp nhạc chuyển dần thành tiếng của bóng mờ. Sau đó chỉ còn gió và tiếng chân đi xa dần.
 - **Chữ:** không có.
 
 #### Cảnh 7. Hai bước sau cùng
@@ -402,7 +433,7 @@ Câu hỏi xuyên suốt là *ai thắp đèn cho người thắp đèn?* Câu n
 
 | Manh mối | Gieo ở | Người chơi thường nghĩ | Gặt ở |
 |---|---|---|---|
-| Đèn nhà mình sáng, không khói, không bóng người | Cảnh 1, rồi cả ba đêm | Người thắp đèn sống một mình | Cảnh 7: người cần về chính là mình |
+| Đèn nhà mình sáng, không khói, không bóng người, không tiếng cửa hay bếp lửa | Cảnh 1, rồi cả ba đêm | Người thắp đèn sống một mình | Cảnh 7: người cần về chính là mình |
 | Tuyết trên bậc cửa dày dần, quà không ai mở | Cảnh 3, 4 | Đồ trang trí | Cảnh 7: ba đêm không bước vào nhà |
 | Đứa nhỏ áo vàng nhìn sang, dấu chân dưới cửa sổ | Cảnh 2, 3 | Trẻ con chạy chơi | Cảnh 8: có người biết từ đầu |
 | Khăn dài có chuông | Cảnh 1, bóng vay đêm 23 | Bóng mờ là một người khác | Cảnh 4 |
