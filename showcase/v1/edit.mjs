@@ -1,0 +1,14 @@
+// Cuts the film. node edit.mjs [--at 0,3.2,8] stills only (seconds) · node edit.mjs --out trailer.mp4 [--jobs 4]
+import http from 'http'; import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process'; import { createRequire } from 'module'; import { fileURLToPath } from 'url'; import { FPS, TOTAL } from './shots.mjs';
+const here = path.dirname(fileURLToPath(import.meta.url)), arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; }, OUT = process.env.OUT || path.join(here, 'out');
+let pw; try { pw = await import('playwright'); } catch { pw = createRequire('/opt/node22/lib/node_modules/')('playwright'); } const chromium = pw.chromium || pw.default.chromium;
+const TYPES = { html: 'text/html', mjs: 'text/javascript', jpg: 'image/jpeg' }, srv = http.createServer((q, r) => { const u = q.url.split('?')[0], f = u.startsWith('/clips/') ? path.join(OUT, path.normalize(u)) : path.join(here, path.normalize(u)); fs.readFile(f, (e, d) => { r.setHeader('content-type', TYPES[f.split('.').pop()] || 'application/octet-stream'); if (e) { r.statusCode = 404; r.end(); } else r.end(d); }); }).listen(0);
+const at = arg('at'), N = Math.round(TOTAL * FPS), JOBS = +arg('jobs', 4), dir = path.join(OUT, at ? 'stills' : 'cut'), list = at ? at.split(',').map(s => Math.round(+s * FPS)) : null; fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+const browser = await chromium.launch();
+await Promise.all(Array.from({ length: at ? 1 : JOBS }, async (_, j) => {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } }); page.on('pageerror', e => { console.error('PAGE', e.message); process.exit(1); }); await page.goto(`http://localhost:${srv.address().port}/edit.html`); await page.waitForFunction(() => window.ready); const cdp = await page.context().newCDPSession(page);
+  const mine = list || Array.from({ length: N }, (_, i) => i).filter(i => Math.floor(i / 30) % JOBS === j);
+  for (const n of mine) { await page.evaluate(n => draw(n), n); const { data } = await cdp.send('Page.captureScreenshot', { format: at ? 'png' : 'jpeg', ...(at ? {} : { quality: 97 }), optimizeForSpeed: true }); fs.writeFileSync(path.join(dir, String(n).padStart(5, '0') + (at ? '.png' : '.jpg')), Buffer.from(data, 'base64')); }
+}));
+await browser.close(); srv.close();
+if (!at) { const out = arg('out', path.join(OUT, 'trailer.mp4')); execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(FPS), '-i', path.join(dir, '%05d.jpg'), '-i', path.join(OUT, 'music.wav'), '-vf', 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', arg('crf', '18'), '-profile:v', 'high', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '320k', '-movflags', '+faststart', '-shortest', out], { stdio: 'inherit' }); console.log(out); }
