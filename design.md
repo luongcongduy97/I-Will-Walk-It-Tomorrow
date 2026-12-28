@@ -141,7 +141,9 @@ Toàn bộ bằng Web Audio, không có file âm thanh, không dùng giai điệ
 
 - **Góc nhìn:** từ trên xuống, hơi nghiêng. Màn hình ngang thấy trọn làng, màn hình dọc thì camera trượt theo người chơi và theo đường đang vẽ.
 - **Bảng màu:** nền đêm xanh; cam ấm cho đèn và cửa sổ; đỏ và xanh thông cho đồ Giáng sinh; trắng xanh nhạt chỉ dành cho những gì vay của ngày mai; viền hồng ở mép phải chỉ dành cho người đến từ sáng 25/12.
-- **Tuyết:** mặt tuyết có gờ gió, hạt lấp lánh, bóng đổ xanh dưới trăng. Chân người và cầu để lại rãnh thật trên mặt tuyết, tuyết rơi lấp dần.
+- **Tuyết:** mặt tuyết có gờ gió, hạt lấp lánh, bóng đổ xanh dưới trăng. Chân người và cầu để lại rãnh có chiều sâu: nhìn xéo thấy lòng rãnh, mép rãnh tự đổ bóng, tuyết rơi lấp dần. Gió kéo bụi tuyết là là trên mặt. Trả xong nợ hay thắp được đèn thì một vòng sáng chạy ra, hạt tuyết loé lên khi vòng đi qua.
+- **Suối:** nước chảy theo dòng, có bọt ở bờ, vòng gợn nơi bông tuyết rơi xuống, và các tảng băng trôi biết chen nhau. Từ đêm hai suối đóng băng, có vết nứt hai lớp và sương muối ở mép.
+- **Trời:** trăng lớn có vết tối, sao nhiều cỡ, mây mỏng, cực quang ở màn hình chính. Sáng Giáng sinh chuyển từ cam đào qua hồng tới xanh.
 - **Nhà:** bốn kiểu tường (ván gỗ, khung gỗ trát vữa, gỗ tròn, gạch), mỗi nhà một bộ màu tường, cửa, ngói và cánh cửa sổ. Mái là một tấm tuyết dày mép tròn, chỗ tan lộ ngói, mỏng dần quanh ống khói ấm, có băng rủ. Cửa có vòng nguyệt quế, bậc đá và mái hiên, cửa sổ có khung nổi, rèm và bồn cành thông. Khi gia đình về tới, trong cửa sổ có bóng người và cây thông nhỏ, ống khói có khói.
 - **Nhân vật:** người thắp đèn mặc áo choàng xanh viền lông, khăn đỏ, mũ len chóp dài, đeo túi tim đèn, cầm sào treo đèn. Dân làng có bốn dáng: bố, mẹ, con lớn, con nhỏ, màu áo theo từng nhà.
 - **Nhà tối:** cánh cửa sổ khép, tuyết đọng trước cửa, không khói. Cánh cửa sổ gập đôi, nên lúc mở không che cửa ra vào.
@@ -149,7 +151,25 @@ Toàn bộ bằng Web Audio, không có file âm thanh, không dùng giai điệ
 - **Tháp chuông:** tường đá xếp hàng, cửa sổ kính màu luôn sáng, kim đồng hồ chạy đúng giờ trong game, chuông lắc khi điểm nửa đêm.
 - **Trang trí:** kẹo gậy trước cửa, dây đèn từ tháp chuông qua cây thông tới nhà người thắp đèn, người tuyết, hộp quà. Ở màn mở và màn kết có cỗ xe tuần lộc 3D bay ngang chân trời, chân tuần lộc phi thật.
 - **Cây thông lớn:** mỗi nhà sáng thêm một quả châu. Quả châu của nhà mình tối cho tới khi người thắp đèn vào nhà. Ngôi sao trên đỉnh chỉ sáng ở đoạn kết, từ quả cầu tuyết cuối cùng.
-- **Ánh sáng theo đoạn:** mỗi đêm một bộ màu, chuyển mượt; sáng Giáng sinh chuyển hồng và vàng.
+- **Ánh sáng theo đoạn:** mỗi đêm một bộ màu, chuyển mượt; sáng Giáng sinh chuyển hồng và vàng. Đèn và cửa sổ tỏa sáng ra xung quanh (bloom), cửa sổ hắt bốn ô sáng xuống tuyết.
+
+### 4.1 Chuyển động
+
+Mọi thứ treo, đứng hay bay đều nghe chung một ngọn gió và chung các đợt chấn động, nên cả làng phản ứng cùng lúc.
+
+| Thứ | Chuyển động |
+|---|---|
+| Gió | Hơi thở chậm cộng với từng đợt gió đi ngang làng. Cây, dây đèn, khói, tuyết rơi, khăn và đèn lồng cùng đọc một công thức |
+| Chấn động | Cầu lăn, đâm nhà, vỡ, người ngã: một làn sóng chạy trên tuyết. Nhà nghiêng, cây lắc, đèn đu đưa, hộp quà nảy lên khi sóng tới nơi |
+| Nhà | Đứng trên lò xo: nảy lên khi đèn sáng, lảo đảo và trút tuyết trên mái khi bị đâm. Bóng đèn viền mái sáng lần lượt |
+| Đèn lồng | Con lắc thật, vệt sáng trên tuyết đu đưa theo |
+| Người thắp đèn | Thân, vạt áo, đầu, tay và đèn là các phần riêng, trễ nhịp nhau. Mũ và khăn là dây có trọng lượng. Có thở, chớp mắt, hơi thở ra khói, ngoái lại khi cầu ở gần. Bị tông thì bay theo cung, lộn một vòng, tiếp đất rồi đứng dậy rũ tuyết |
+| Dân làng | Quay mặt theo hướng đi, lắc lư, để lại dấu chân. Đoạn kết đứng quay vào cửa |
+| Quả cầu | Run và lùi lấy đà trước khi lăn, nhún theo mặt tuyết, hất tuyết sang hai bên. Vỡ thành cục tuyết biết nảy, lăn và để lại vết lõm |
+| Đồ vật | Hộp quà và xe trượt bị chân đẩy đi, bụi cây rung. Thứ cầu cuốn theo thì văng ra, rơi xuống chỗ mới và nằm lại đó |
+| Giao diện | Thẻ, nhãn và gợi ý bật ra kiểu lò xo, con số đổi thì nảy một cái |
+
+Khung hình của cảnh 1 và cảnh 6, cùng các manh mối ở 8.5, giữ nguyên. Giảm chuyển động thì tắt rung máy quay, bớt hạt, gió còn 30% và giao diện hiện ngay.
 
 ## 5. Kỹ thuật học từ game trước
 
@@ -161,16 +181,19 @@ File tham khảo là một game bể cá 3D của cùng tác giả, cũng làm b
 | Shader | TSL và WGSL, công thức mặt nước dùng chung cho CPU và GPU, texture chi tiết sinh bằng code, lấp lánh theo ô, vết ướt có bộ nhớ | Chỉ TSL. Bờ suối dùng chung công thức cho va chạm và shader. Gợn tuyết và hạt lấp lánh sinh bằng code. Rãnh tuyết là một texture có bộ nhớ |
 | Model | Khối bo góc và sứt mẻ, thân tiện theo biên dạng, ống quét theo đường cong, thông dựng từng cành với pháp tuyến toả tròn, tô sáng tối theo độ cao và hướng mặt | Lớp `Kit`: tấm cong, ống quét, thân tiện, hộp bo góc, đệm tuyết. Một vật liệu chung tự vẽ vân gỗ, đá, gạch, len, lông, kẹo, kính theo từng phần. Mã viết mới hoàn toàn |
 | Ánh sáng | Hemisphere, Directional có shadow map, bộ màu theo thời điểm nội suy mượt | Trăng đổ bóng, mỗi đêm và sáng Giáng sinh một bộ màu, ánh đèn ấm tính trong shader |
+| Vật lý | Bước con cố định cho mọi vật, lực cản theo bình phương vận tốc, lò xo cho vật nổi và cây rong, một xung lực truyền tới mọi vật xung quanh | Bước con 1/90 giây. Gió và sóng chấn động viết hai lần, cho CPU và cho shader, cùng công thức. Lò xo cho nhà, thân người và cầu; con lắc cho đèn; dây điểm nối cho khăn và mũ; vật rắn cho cục tuyết và đồ vật |
+| Hiệu ứng | Hạt do GPU tự tính từ một lần ghi, nhiều kiểu hạt, vòng sóng mở nhanh rồi chậm dần, nảy quá đà rồi về chỗ | Năm kiểu hạt: ánh sáng, bụi tuyết có vân, tia kéo dài theo hướng bay, mẩu tuyết biết nằm lại nơi rơi, vòng sáng trên mặt đất |
+| Hậu kỳ | Không dùng | Bloom có sẵn trong bộ add-on của three.js, tia nắng, chỉnh màu nhẹ. Không tải được add-on hoặc ở mức Low thì vẽ thẳng, game vẫn chạy |
 | Âm thanh | Web Audio thuần, nhiễu nâu qua lọc, node tự huỷ, compressor ở đầu ra, chỉ mở sau thao tác người dùng | Dựng mới: gió, bước chân, chuông, cầu tuyết, bộ xếp nhịp cho bài hát của làng |
 | Điều khiển | Pointer Events có pointer capture, phân biệt chạm và kéo, camera nội suy theo hàm mũ | Đi, kéo đường, bàn phím vẽ được đường |
 | Lưu trạng thái | `localStorage` có phiên bản, làm sạch trước khi đọc, cài đặt để khoá riêng | Lưu ở đầu mỗi đêm |
-| Tối ưu | Instancing, hiệu ứng để GPU tự chạy, không cấp phát mỗi khung hình, giảm dần pixel ratio khi máy chậm, biên dịch shader sau màn chờ | Như vậy, viết lại gọn hơn. Thêm: ánh đèn lồng lên vật đứng yên được tính sẵn vào đỉnh, nhà và cây đổ bóng bằng khối thay thế đơn giản, cành ở lưng cây không dựng vì camera không bao giờ thấy, chất lượng Low bỏ băng rủ, củi và dùng giống thông nhẹ |
+| Tối ưu | Instancing, hiệu ứng để GPU tự chạy, không cấp phát mỗi khung hình, giảm dần pixel ratio khi máy chậm, biên dịch shader sau màn chờ | Như vậy, viết lại gọn hơn. Thêm: ánh đèn lồng lên vật đứng yên được tính sẵn vào đỉnh, nhà và cây đổ bóng bằng khối thay thế đơn giản, cành ở lưng cây không dựng vì camera không bao giờ thấy, chất lượng Low bỏ băng rủ, củi và dùng giống thông nhẹ. Mặt đất có hai bản shader, bản nhẹ dành cho Low. Trời và mặt đất vẽ sau cùng nên phần bị che không tốn gì. Nhóm hạt nào đang trống thì không vẽ |
 
 ## 6. Cấu trúc `index.html`
 
-Các phần có nhãn để tìm nhanh: `[CORE]`, `[SIM]` luật chơi thuần, không đụng tới hình, `[SAVE]`, `[AUDIO]`, `[GFX]`, `[SCENE]`, `[HUD]`, `[INPUT]`, `[LOOP]`.
+Các phần có nhãn để tìm nhanh: `[CORE]`, `[PHYS]` gió, sóng chấn động và lò xo dùng chung, `[SIM]` luật chơi thuần, không đụng tới hình, `[SAVE]`, `[AUDIO]`, `[GFX]`, `[SCENE]`, `[HUD]`, `[INPUT]`, `[LOOP]`.
 
-Mọi model nằm trong `[GFX]` và `[SCENE]`: `Kit` và `propMat` ở đầu, rồi `village()`, `landmarks()`, `sleigh()`, `bigTree()`, `props()`, `person()`, `villager()`, `ballInit()`. Bảng `BUILD` chọn kiểu tường và màu cho từng nhà.
+Mọi model nằm trong `[GFX]` và `[SCENE]`: `Kit` và `propMat` ở đầu, `MOVE` là cách từng loại vật uốn theo gió và chấn động, `Strand` là khăn và mũ, `tumble()` là vật rơi, `develop()` là phần hậu kỳ, rồi `village()`, `landmarks()`, `sleigh()`, `bigTree()`, `props()`, `person()`, `villager()`, `ballInit()`. Bảng `BUILD` chọn kiểu tường và màu cho từng nhà.
 
 `[SIM]` chạy theo bước cố định 1/60 giây và bù bước khi khung hình chậm, nên máy yếu vẫn đúng tốc độ. Thêm `?debug` vào địa chỉ để hiện FPS và mở `window.__walk` cho kiểm thử tự động.
 
@@ -237,7 +260,7 @@ None needed. Suitable for all ages. You can be bowled over by a snowball, and yo
 
 - Everything in the game (code, visuals, sound, music, text): Claude Code
 - Concept, rules and direction: the page author
-- Rendering library: [three.js](https://threejs.org) r188, MIT License, loaded from jsDelivr
+- Rendering library: [three.js](https://threejs.org) r188 with its bloom add-on, MIT License, loaded from jsDelivr
 - Fonts: Almendra and Atkinson Hyperlegible, SIL Open Font License, loaded from Google Fonts
 
 ### AI disclosure
@@ -246,7 +269,7 @@ This game was built entirely by one AI coding agent, Claude Code. It wrote all t
 
 ### Learned from an earlier game
 
-The author gave Claude Code one of their earlier games, a relaxing 3D aquarium also made with AI, as a technical reference. What carried over is know-how: three.js with node-based shaders, one formula shared by collision and shader, procedural models and textures, synthesised audio, a hardened local save and adaptive resolution. All code here is new, and no story, characters, art, music, levels or mechanics were reused.
+The author gave Claude Code one of their earlier games, a relaxing 3D aquarium also made with AI, as a technical reference. What carried over is know-how: three.js with node-based shaders, one formula shared by collision and shader, procedural models and textures, synthesised audio, a hardened local save, adaptive resolution, springs and falling bodies integrated in fixed slices, impulses that travel to everything nearby, and particles the GPU moves on its own. All code here is new, and no story, characters, art, music, levels or mechanics were reused.
 
 **Suggested itch settings:** Kind of project: HTML. Viewport 1280 × 720, fullscreen button on, mobile friendly on. Price: free, no payments. Tags: `christmas`, `snow`, `short`, `atmospheric`, `3d`, `touch-friendly`. AI generation disclosure: yes (code, graphics, sound, text).
 
