@@ -49,7 +49,7 @@ function title(i) {
   T.forEach(([s, a, c], j) => { word(s, x, 400, px, c, (t - a + .04) / .3, j % 2 ? 1 : -1, j === 3 ? 'rgba(90,180,255,.95)' : 'rgba(255,170,80,.75)'); type(px); x += g.measureText(s).width + sp; }); g.restore();
   const line = (s, a, y, px, col, w) => { const k = ease((t - a) / .5); if (k <= 0) return; g.save(); g.globalAlpha = k; g.font = `${w} ${px}px "Atkinson Hyperlegible"`; g.textAlign = 'center'; g.shadowColor = `rgba(${INK},1)`; g.shadowBlur = 22; g.fillStyle = col; g.fillText(s, W / 2, y + (1 - k) * 16); g.shadowBlur = 0; g.fillText(s, W / 2, y + (1 - k) * 16); g.restore(); };
   line('Three nights to Christmas. Light every home before midnight.', 2.5, 505, 44, SNOW, 400); const k = back((t - 3) / .4); if (t > 3) { g.save(); g.translate(W / 2, 625); g.scale(k, k); g.font = '700 46px "Atkinson Hyperlegible"'; const s = 'Play free in your browser', w = g.measureText(s).width + 96; const f = g.createLinearGradient(0, -44, 0, 44); f.addColorStop(0, '#ffcf86'); f.addColorStop(1, '#ffad4a'); g.shadowColor = 'rgba(255,150,50,.6)'; g.shadowBlur = 46; g.fillStyle = f; g.beginPath(); g.roundRect(-w / 2, -44, w, 88, 26); g.fill(); g.shadowBlur = 0; g.fillStyle = '#1a1206'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 0, 3); g.restore(); }
-  const e = clamp((t - 5.15) / .8); if (e) { g.fillStyle = `rgba(3,5,15,${ease(e)})`; g.fillRect(0, 0, W, H); }
+  const e = clamp((t - 5.4) / .58); if (e) { g.fillStyle = `rgba(3,5,15,${ease(e)})`; g.fillRect(0, 0, W, H); }
 }
 // ---- frame n ----
 const F = SHOTS.map(s => ({ ...s, f0: Math.round(s.t0 * FPS), n: Math.round(s.dur * FPS) })), ROLL = [-3, 27], HARD = new Set(['S08', 'S09', 'S10', 'S11', 'S13', 'S12']);
