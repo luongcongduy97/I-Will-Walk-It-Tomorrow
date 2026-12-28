@@ -142,10 +142,12 @@ Toàn bộ bằng Web Audio, không có file âm thanh, không dùng giai điệ
 - **Góc nhìn:** từ trên xuống, hơi nghiêng. Màn hình ngang thấy trọn làng, màn hình dọc thì camera trượt theo người chơi và theo đường đang vẽ.
 - **Bảng màu:** nền đêm xanh; cam ấm cho đèn và cửa sổ; đỏ và xanh thông cho đồ Giáng sinh; trắng xanh nhạt chỉ dành cho những gì vay của ngày mai; viền hồng ở mép phải chỉ dành cho người đến từ sáng 25/12.
 - **Tuyết:** mặt tuyết có gờ gió, hạt lấp lánh, bóng đổ xanh dưới trăng. Chân người và cầu để lại rãnh thật trên mặt tuyết, tuyết rơi lấp dần.
-- **Nhà:** mái phủ tuyết, dây đèn màu, khói bếp, vòng nguyệt quế, biểu tượng riêng. Khi gia đình về tới, trong cửa sổ có bóng người và cây thông nhỏ.
-- **Nhà tối:** cánh cửa sổ khép, tuyết đọng trước cửa, không khói.
-- **Tháp chuông:** kim đồng hồ chạy đúng giờ trong game, chuông lắc khi điểm nửa đêm.
-- **Trang trí:** kẹo gậy trước cửa, dây đèn từ tháp chuông qua cây thông tới nhà người thắp đèn, người tuyết, hộp quà. Ở màn mở và màn kết có cỗ xe tuần lộc bay ngang chân trời.
+- **Nhà:** bốn kiểu tường (ván gỗ, khung gỗ trát vữa, gỗ tròn, gạch), mỗi nhà một bộ màu tường, cửa, ngói và cánh cửa sổ. Mái là một tấm tuyết dày mép tròn, chỗ tan lộ ngói, mỏng dần quanh ống khói ấm, có băng rủ. Cửa có vòng nguyệt quế, bậc đá và mái hiên, cửa sổ có khung nổi, rèm và bồn cành thông. Khi gia đình về tới, trong cửa sổ có bóng người và cây thông nhỏ, ống khói có khói.
+- **Nhân vật:** người thắp đèn mặc áo choàng xanh viền lông, khăn đỏ, mũ len chóp dài, đeo túi tim đèn, cầm sào treo đèn. Dân làng có bốn dáng: bố, mẹ, con lớn, con nhỏ, màu áo theo từng nhà.
+- **Nhà tối:** cánh cửa sổ khép, tuyết đọng trước cửa, không khói. Cánh cửa sổ gập đôi, nên lúc mở không che cửa ra vào.
+- **Rừng:** ba giống thông dựng từng cành rủ, mỗi cành đội tuyết riêng, thêm một giống nhẹ hơn cho phía xa. Đồi ở chân trời cũng có cây.
+- **Tháp chuông:** tường đá xếp hàng, cửa sổ kính màu luôn sáng, kim đồng hồ chạy đúng giờ trong game, chuông lắc khi điểm nửa đêm.
+- **Trang trí:** kẹo gậy trước cửa, dây đèn từ tháp chuông qua cây thông tới nhà người thắp đèn, người tuyết, hộp quà. Ở màn mở và màn kết có cỗ xe tuần lộc 3D bay ngang chân trời, chân tuần lộc phi thật.
 - **Cây thông lớn:** mỗi nhà sáng thêm một quả châu. Quả châu của nhà mình tối cho tới khi người thắp đèn vào nhà. Ngôi sao trên đỉnh chỉ sáng ở đoạn kết, từ quả cầu tuyết cuối cùng.
 - **Ánh sáng theo đoạn:** mỗi đêm một bộ màu, chuyển mượt; sáng Giáng sinh chuyển hồng và vàng.
 
@@ -157,15 +159,18 @@ File tham khảo là một game bể cá 3D của cùng tác giả, cũng làm b
 |---|---|---|
 | Render | three.js r188 qua import map từ jsDelivr, `WebGPURenderer`, một trang HTML | Như vậy, nhưng tự chuyển sang WebGL2 khi trình duyệt không có WebGPU |
 | Shader | TSL và WGSL, công thức mặt nước dùng chung cho CPU và GPU, texture chi tiết sinh bằng code, lấp lánh theo ô, vết ướt có bộ nhớ | Chỉ TSL. Bờ suối dùng chung công thức cho va chạm và shader. Gợn tuyết và hạt lấp lánh sinh bằng code. Rãnh tuyết là một texture có bộ nhớ |
+| Model | Khối bo góc và sứt mẻ, thân tiện theo biên dạng, ống quét theo đường cong, thông dựng từng cành với pháp tuyến toả tròn, tô sáng tối theo độ cao và hướng mặt | Lớp `Kit`: tấm cong, ống quét, thân tiện, hộp bo góc, đệm tuyết. Một vật liệu chung tự vẽ vân gỗ, đá, gạch, len, lông, kẹo, kính theo từng phần. Mã viết mới hoàn toàn |
 | Ánh sáng | Hemisphere, Directional có shadow map, bộ màu theo thời điểm nội suy mượt | Trăng đổ bóng, mỗi đêm và sáng Giáng sinh một bộ màu, ánh đèn ấm tính trong shader |
 | Âm thanh | Web Audio thuần, nhiễu nâu qua lọc, node tự huỷ, compressor ở đầu ra, chỉ mở sau thao tác người dùng | Dựng mới: gió, bước chân, chuông, cầu tuyết, bộ xếp nhịp cho bài hát của làng |
 | Điều khiển | Pointer Events có pointer capture, phân biệt chạm và kéo, camera nội suy theo hàm mũ | Đi, kéo đường, bàn phím vẽ được đường |
 | Lưu trạng thái | `localStorage` có phiên bản, làm sạch trước khi đọc, cài đặt để khoá riêng | Lưu ở đầu mỗi đêm |
-| Tối ưu | Instancing, hiệu ứng để GPU tự chạy, không cấp phát mỗi khung hình, giảm dần pixel ratio khi máy chậm, biên dịch shader sau màn chờ | Như vậy, viết lại gọn hơn |
+| Tối ưu | Instancing, hiệu ứng để GPU tự chạy, không cấp phát mỗi khung hình, giảm dần pixel ratio khi máy chậm, biên dịch shader sau màn chờ | Như vậy, viết lại gọn hơn. Thêm: ánh đèn lồng lên vật đứng yên được tính sẵn vào đỉnh, nhà và cây đổ bóng bằng khối thay thế đơn giản, cành ở lưng cây không dựng vì camera không bao giờ thấy, chất lượng Low bỏ băng rủ, củi và dùng giống thông nhẹ |
 
 ## 6. Cấu trúc `index.html`
 
 Các phần có nhãn để tìm nhanh: `[CORE]`, `[SIM]` luật chơi thuần, không đụng tới hình, `[SAVE]`, `[AUDIO]`, `[GFX]`, `[SCENE]`, `[HUD]`, `[INPUT]`, `[LOOP]`.
+
+Mọi model nằm trong `[GFX]` và `[SCENE]`: `Kit` và `propMat` ở đầu, rồi `village()`, `landmarks()`, `sleigh()`, `bigTree()`, `props()`, `person()`, `villager()`, `ballInit()`. Bảng `BUILD` chọn kiểu tường và màu cho từng nhà.
 
 `[SIM]` chạy theo bước cố định 1/60 giây và bù bước khi khung hình chậm, nên máy yếu vẫn đúng tốc độ. Thêm `?debug` vào địa chỉ để hiện FPS và mở `window.__walk` cho kiểm thử tự động.
 
@@ -241,7 +246,7 @@ This game was built entirely by one AI coding agent, Claude Code. It wrote all t
 
 ### Learned from an earlier game
 
-The author gave Claude Code one of their earlier games, a relaxing 3D aquarium also made with AI, as a technical reference. What carried over is know-how: three.js with node-based shaders, one formula shared by collision and shader, procedural textures, synthesised audio, a hardened local save and adaptive resolution. All code here is new, and no story, characters, art, music, levels or mechanics were reused.
+The author gave Claude Code one of their earlier games, a relaxing 3D aquarium also made with AI, as a technical reference. What carried over is know-how: three.js with node-based shaders, one formula shared by collision and shader, procedural models and textures, synthesised audio, a hardened local save and adaptive resolution. All code here is new, and no story, characters, art, music, levels or mechanics were reused.
 
 **Suggested itch settings:** Kind of project: HTML. Viewport 1280 × 720, fullscreen button on, mobile friendly on. Price: free, no payments. Tags: `christmas`, `snow`, `short`, `atmospheric`, `3d`, `touch-friendly`. AI generation disclosure: yes (code, graphics, sound, text).
 
